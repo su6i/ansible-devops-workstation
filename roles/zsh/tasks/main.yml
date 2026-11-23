@@ -1,0 +1,47 @@
+---
+- name: Install oh-my-zsh
+  ansible.builtin.shell: |
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+  args:
+    creates: "{{ user_home }}/.oh-my-zsh"
+
+- name: Clone Powerlevel10k & Zsh plugins
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ user_home }}/.oh-my-zsh/custom/{{ item.dest }}"
+    depth: 1
+  loop:
+    - { repo: "https://github.com/romkatv/powerlevel10k.git", dest: "themes/powerlevel10k" }
+    - { repo: "https://github.com/zsh-users/zsh-autosuggestions", dest: "plugins/zsh-autosuggestions" }
+    - { repo: "https://github.com/zsh-users/zsh-syntax-highlighting.git", dest: "plugins/zsh-syntax-highlighting" }
+
+- name: Set Powerlevel10k theme in .zshrc
+  ansible.builtin.lineinfile:
+    path: "{{ user_home }}/.zshrc"
+    regexp: '^ZSH_THEME='
+    line: 'ZSH_THEME="powerlevel10k/powerlevel10k"'
+
+- name: Set plugins in .zshrc
+  ansible.builtin.lineinfile:
+    path: "{{ user_home }}/.zshrc"
+    regexp: '^plugins=\('
+    line: 'plugins=(git zsh-autosuggestions web-search copyfile copybuffer dirhistory fzf zsh-syntax-highlighting)'
+
+- name: Add ~/.local/bin, mise, zoxide, direnv & aliases to .zshrc
+  ansible.builtin.blockinfile:
+    path: "{{ user_home }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK"
+    block: |
+      export PATH="$HOME/.local/bin:$PATH"
+      command -v mise   >/dev/null && eval "$(mise activate zsh)"
+      command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
+      command -v direnv >/dev/null && eval "$(direnv hook zsh)"
+      command -v eza    >/dev/null && alias ls='eza --icons' && alias ll='eza -la --icons --git'
+      command -v bat    >/dev/null && alias cat='bat --paging=never'
+
+- name: Set Zsh as default shell (Linux)
+  become: true
+  when: ansible_system == "Linux"
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+    shell: /usr/bin/zsh

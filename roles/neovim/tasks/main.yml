@@ -1,0 +1,39 @@
+---
+- name: Install Neovim on macOS
+  when: ansible_os_family == "Darwin"
+  community.general.homebrew:
+    name: neovim
+    state: present
+
+- name: Install latest stable Neovim binary on Linux
+  become: true
+  when: ansible_system == "Linux"
+  block:
+    - name: Set arch name
+      ansible.builtin.set_fact:
+        nvim_arch: "{{ 'arm64' if ansible_architecture == 'aarch64' else 'x86_64' }}"
+
+    - name: Download and extract Neovim
+      ansible.builtin.unarchive:
+        src: "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-{{ nvim_arch }}.tar.gz"
+        dest: /opt
+        remote_src: true
+        creates: "/opt/nvim-linux-{{ nvim_arch }}/bin/nvim"
+
+    - name: Symlink nvim to /usr/local/bin/nvim
+      ansible.builtin.file:
+        src: "/opt/nvim-linux-{{ nvim_arch }}/bin/nvim"
+        dest: /usr/local/bin/nvim
+        state: link
+
+- name: Ensure Neovim config dir exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/nvim"
+    state: directory
+    mode: "0755"
+
+- name: Copy init.lua
+  ansible.builtin.copy:
+    src: init.lua
+    dest: "{{ user_home }}/.config/nvim/init.lua"
+    force: false

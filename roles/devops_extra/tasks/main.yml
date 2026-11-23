@@ -1,0 +1,6 @@
+---
+- name: Install kubectl, terraform, ansible-lint via mise
+  ansible.builtin.shell: |
+    "{{ user_home }}/.local/bin/mise" use -g kubectl terraform
+    "{{ user_home }}/.local/bin/uv" tool install ansible-lint
+  changed_when: false

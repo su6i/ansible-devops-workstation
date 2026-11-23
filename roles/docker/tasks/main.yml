@@ -1,0 +1,27 @@
+---
+- name: Install Docker CLI + Colima on macOS (Headless)
+  when: ansible_os_family == "Darwin"
+  community.general.homebrew:
+    name: [docker, docker-compose, colima]
+    state: present
+
+- name: Install Docker Engine (CLI) on Linux
+  become: true
+  when: ansible_system == "Linux"
+  block:
+    - name: Run official Docker convenience script
+      ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Enable and start Docker service
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Add user to docker group
+      ansible.builtin.user:
+        name: "{{ target_user }}"
+        groups: docker
+        append: true

@@ -1,0 +1,36 @@
+---
+- name: Install WezTerm & QLMarkdown on macOS
+  when: ansible_os_family == "Darwin"
+  community.general.homebrew_cask:
+    name: [wezterm, qlmarkdown]
+    state: present
+
+- name: Configure WezTerm (All OS)
+  block:
+    - name: Create WezTerm config dir
+      ansible.builtin.file:
+        path: "{{ user_home }}/.config/wezterm"
+        state: directory
+        mode: "0755"
+    - name: Copy wezterm.lua
+      ansible.builtin.copy:
+        src: wezterm.lua
+        dest: "{{ user_home }}/.config/wezterm/wezterm.lua"
+        force: false
+
+- name: Install Linux GUI tools (Markdown Preview & Brightness)
+  when: ansible_system == "Linux"
+  block:
+    - name: Install WebKit/GTK dependencies for md-preview
+      become: true
+      ansible.builtin.package:
+        name: "{{ ['python3-gi', 'gir1.2-webkit2-4.1', 'python3-markdown'] if ansible_os_family == 'Debian' else (['python3-gobject', 'webkit2gtk4.1', 'python3-markdown'] if ansible_os_family == 'RedHat' else ['python-gobject', 'webkit2gtk-4.1', 'python-markdown']) }}"
+        state: present
+      ignore_errors: true
+
+    - name: Install md-preview and fixed brightness.sh
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ user_home }}/.local/bin/{{ item }}"
+        mode: "0755"
+      loop: [md-preview, brightness.sh]

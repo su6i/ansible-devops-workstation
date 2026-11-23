@@ -1,0 +1,153 @@
+---
+- name: Ensure ~/.local/bin exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+- name: Install core packages (Debian/Ubuntu)
+  become: true
+  when: ansible_os_family == "Debian"
+  ansible.builtin.apt:
+    name:
+      - curl
+      - git
+      - wget
+      - unzip
+      - tar
+      - bc
+      - zsh
+      - tmux
+      - btop
+      - fzf
+      - ripgrep
+      - fd-find
+      - jq
+      - direnv
+      - bat
+      - zoxide
+      - build-essential
+      - python3-venv
+      - nodejs
+      - npm
+    state: present
+    update_cache: true
+
+- name: Install core packages (RHEL/AlmaLinux)
+  become: true
+  when: ansible_os_family == "RedHat"
+  ansible.builtin.dnf:
+    name:
+      - curl
+      - git
+      - wget
+      - unzip
+      - tar
+      - bc
+      - zsh
+      - tmux
+      - btop
+      - fzf
+      - ripgrep
+      - fd-find
+      - jq
+      - direnv
+      - gcc
+      - gcc-c++
+      - make
+      - python3
+      - nodejs
+      - npm
+    state: present
+
+- name: Install core packages (Arch)
+  become: true
+  when: ansible_os_family == "Archlinux"
+  community.general.pacman:
+    name:
+      - curl
+      - git
+      - wget
+      - unzip
+      - bc
+      - zsh
+      - tmux
+      - btop
+      - fzf
+      - ripgrep
+      - fd
+      - jq
+      - yq
+      - direnv
+      - bat
+      - eza
+      - zoxide
+      - glow
+      - lazygit
+      - lazydocker
+      - base-devel
+      - python
+      - nodejs
+      - npm
+    state: present
+
+- name: Install core packages (macOS)
+  when: ansible_os_family == "Darwin"
+  community.general.homebrew:
+    name:
+      - git
+      - wget
+      - tmux
+      - btop
+      - fzf
+      - ripgrep
+      - fd
+      - jq
+      - yq
+      - direnv
+      - bat
+      - eza
+      - zoxide
+      - glow
+      - lazygit
+      - lazydocker
+      - herdr
+      - mise
+      - uv
+    state: present
+
+# Install distro-agnostic modern CLI tools on Linux via mise and official scripts
+- name: Install uv (Linux)
+  when: ansible_system == "Linux"
+  ansible.builtin.shell: curl -LsSf https://astral.sh/uv/install.sh | sh
+  args:
+    creates: "{{ user_home }}/.local/bin/uv"
+
+- name: Install mise (Linux)
+  when: ansible_system == "Linux"
+  ansible.builtin.shell: curl https://mise.run | sh
+  args:
+    creates: "{{ user_home }}/.local/bin/mise"
+
+- name: Install modern DevOps CLI tools via mise (Linux)
+  when: ansible_system == "Linux"
+  ansible.builtin.shell: |
+    "{{ user_home }}/.local/bin/mise" use -g eza bat zoxide glow lazygit lazydocker yq
+  changed_when: false
+
+- name: Install herdr (Agent Terminal Multiplexer - Linux)
+  when: ansible_system == "Linux"
+  ansible.builtin.shell: curl -fsSL https://herdr.dev/install.sh | sh
+  args:
+    creates: "{{ user_home }}/.local/bin/herdr"
+
+- name: Install Antigravity CLI (agy)
+  ansible.builtin.shell: curl -fsSL https://antigravity.google/cli/install.sh | bash
+  args:
+    creates: "{{ user_home }}/.local/bin/agy"
+
+- name: Clone amir-cli repository
+  ansible.builtin.git:
+    repo: "https://github.com/su6i/amir-cli.git"
+    dest: "{{ user_home }}/amir-cli"
+    update: false

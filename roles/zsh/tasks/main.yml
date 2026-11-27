@@ -5,11 +5,13 @@
   args:
     creates: "{{ user_home }}/.oh-my-zsh"
 
-- name: Clone Powerlevel10k & Zsh plugins
+- name: Clone Powerlevel10k & Zsh plugins  # noqa: latest[git]
   ansible.builtin.git:
     repo: "{{ item.repo }}"
     dest: "{{ user_home }}/.oh-my-zsh/custom/{{ item.dest }}"
+    version: HEAD
     depth: 1
+    update: false
   loop:
     - { repo: "https://github.com/romkatv/powerlevel10k.git", dest: "themes/powerlevel10k" }
     - { repo: "https://github.com/zsh-users/zsh-autosuggestions", dest: "plugins/zsh-autosuggestions" }

@@ -11,18 +11,18 @@
   block:
     - name: Set arch name
       ansible.builtin.set_fact:
-        nvim_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'x86_64' }}"
+        neovim_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'x86_64' }}"
 
     - name: Download and extract Neovim
       ansible.builtin.unarchive:
-        src: "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-{{ nvim_arch }}.tar.gz"
+        src: "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-{{ neovim_arch }}.tar.gz"
         dest: /opt
         remote_src: true
-        creates: "/opt/nvim-linux-{{ nvim_arch }}/bin/nvim"
+        creates: "/opt/nvim-linux-{{ neovim_arch }}/bin/nvim"
 
     - name: Symlink nvim to /usr/local/bin/nvim
       ansible.builtin.file:
-        src: "/opt/nvim-linux-{{ nvim_arch }}/bin/nvim"
+        src: "/opt/nvim-linux-{{ neovim_arch }}/bin/nvim"
         dest: /usr/local/bin/nvim
         state: link
 
@@ -36,4 +36,5 @@
   ansible.builtin.copy:
     src: init.lua
     dest: "{{ user_home }}/.config/nvim/init.lua"
+    mode: "0644"
     force: false

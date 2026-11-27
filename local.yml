@@ -7,11 +7,11 @@
     target_user: "{{ ansible_facts['env']['USER'] }}"
 
   roles:
-    - { role: core,         tags: [core] }
-    - { role: zsh,          tags: [zsh] }
-    - { role: neovim,       tags: [neovim] }
-    - { role: docker,       tags: [docker] }
-    - { role: fonts,        tags: [fonts] }
-    - { role: gui,          tags: [gui] }
+    - { role: core, tags: [core] }
+    - { role: zsh, tags: [zsh] }
+    - { role: neovim, tags: [neovim] }
+    - { role: docker, tags: [docker] }
+    - { role: fonts, tags: [fonts] }
+    - { role: gui, tags: [gui] }
     # This role is not executed by default (run with --tags devops_extra)
     - { role: devops_extra, tags: [devops_extra, never] }

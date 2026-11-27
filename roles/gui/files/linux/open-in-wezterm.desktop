@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=openInWezTerm;
+
+[Desktop Action openInWezTerm]
+Name=Open in WezTerm
+Icon=utilities-terminal
+Exec=wezterm start --cwd %f

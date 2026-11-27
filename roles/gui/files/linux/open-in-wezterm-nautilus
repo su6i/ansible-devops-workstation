@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Open selected folder(s) or current directory in WezTerm
+if [ -n "${NAUTILUS_SCRIPT_SELECTED_FILE_PATHS:-}" ]; then
+  while IFS= read -r target; do
+    [ -z "$target" ] && continue
+    [ -d "$target" ] || target="$(dirname "$target")"
+    wezterm start --cwd "$target" >/dev/null 2>&1 &
+  done <<< "$NAUTILUS_SCRIPT_SELECTED_FILE_PATHS"
+else
+  wezterm start --cwd "${PWD}" >/dev/null 2>&1 &
+fi

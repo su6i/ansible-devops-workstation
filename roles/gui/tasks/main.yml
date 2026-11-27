@@ -1,9 +1,26 @@
 ---
 - name: Install WezTerm & QLMarkdown on macOS
   when: ansible_facts['os_family'] == "Darwin"
-  community.general.homebrew_cask:
-    name: [wezterm, qlmarkdown]
-    state: present
+  block:
+    - name: Install WezTerm & QLMarkdown via Homebrew Cask
+      community.general.homebrew_cask:
+        name: [wezterm, qlmarkdown]
+        state: present
+
+    - name: Ensure Finder Quick Action directory for Open in WezTerm exists
+      ansible.builtin.file:
+        path: "{{ user_home }}/Library/Services/Open in WezTerm.workflow/Contents"
+        state: directory
+        mode: "0755"
+
+    - name: Install Finder Quick Action (Open in WezTerm)
+      ansible.builtin.copy:
+        src: "macos/OpenInWezTerm.workflow/Contents/{{ item }}"
+        dest: "{{ user_home }}/Library/Services/Open in WezTerm.workflow/Contents/{{ item }}"
+        mode: "0644"
+      loop:
+        - Info.plist
+        - document.wflow
 
 - name: Configure WezTerm (All OS)
   block:
@@ -99,14 +116,75 @@
             create: true
             mode: "0644"
 
+        - name: Check if Open in WezTerm action exists in uca.xml
+          ansible.builtin.command: grep -q "Open in WezTerm" "{{ user_home }}/.config/Thunar/uca.xml"
+          register: gui_thunar_wezterm_exists
+          failed_when: false
+          changed_when: false
+
+        - name: Add Open in WezTerm action to Thunar uca.xml
+          when: gui_thunar_wezterm_exists.rc != 0
+          ansible.builtin.shell: |
+            set -o pipefail
+            thunar -q 2>/dev/null || true
+            sleep 1
+            ACTION="<action>\n\t<icon>utilities-terminal</icon>\n\t<name>Open in WezTerm</name>"
+            ACTION="$ACTION\n\t<submenu></submenu>\n\t<unique-id>1795006744523925-2</unique-id>"
+            ACTION="$ACTION\n\t<command>wezterm start --cwd %f</command>"
+            ACTION="$ACTION\n\t<description>Open folder in WezTerm</description>"
+            ACTION="$ACTION\n\t<range>*</range>\n\t<patterns>*</patterns>\n\t<directories/>\n</action>"
+            sed -i "s|</actions>|${ACTION}\n</actions>|" "{{ user_home }}/.config/Thunar/uca.xml"
+          args:
+            executable: /bin/bash
+          changed_when: true
+
     # ---------------------------------------------------------
-    # Nautilus (GNOME) — Spacebar Quick Preview via Sushi
+    # Nautilus (GNOME) — Spacebar Quick Preview & Open in WezTerm
     # ---------------------------------------------------------
     - name: Check if Nautilus is installed
       ansible.builtin.command: which nautilus
       register: gui_nautilus_installed
       failed_when: false
       changed_when: false
+
+    - name: Configure Nautilus Open in WezTerm script
+      when: gui_nautilus_installed.rc == 0
+      block:
+        - name: Ensure Nautilus scripts directory exists
+          ansible.builtin.file:
+            path: "{{ user_home }}/.local/share/nautilus/scripts"
+            state: directory
+            mode: "0755"
+
+        - name: Install Open in WezTerm script for Nautilus
+          ansible.builtin.copy:
+            src: linux/open-in-wezterm-nautilus
+            dest: "{{ user_home }}/.local/share/nautilus/scripts/Open in WezTerm"
+            mode: "0755"
+
+    # ---------------------------------------------------------
+    # Dolphin (KDE) — Service Menu Open in WezTerm
+    # ---------------------------------------------------------
+    - name: Check if Dolphin is installed
+      ansible.builtin.command: which dolphin
+      register: gui_dolphin_installed
+      failed_when: false
+      changed_when: false
+
+    - name: Configure Dolphin Open in WezTerm service menu
+      when: gui_dolphin_installed.rc == 0
+      block:
+        - name: Ensure KDE servicemenus directory exists
+          ansible.builtin.file:
+            path: "{{ user_home }}/.local/share/kio/servicemenus"
+            state: directory
+            mode: "0755"
+
+        - name: Install Open in WezTerm service menu for Dolphin
+          ansible.builtin.copy:
+            src: linux/open-in-wezterm.desktop
+            dest: "{{ user_home }}/.local/share/kio/servicemenus/open-in-wezterm.desktop"
+            mode: "0644"
 
     - name: Configure GNOME Sushi for Markdown
       when: gui_nautilus_installed.rc == 0

@@ -1,17 +1,17 @@
 ---
 - name: Install Neovim on macOS
-  when: ansible_os_family == "Darwin"
+  when: ansible_facts['os_family'] == "Darwin"
   community.general.homebrew:
     name: neovim
     state: present
 
 - name: Install latest stable Neovim binary on Linux
   become: true
-  when: ansible_system == "Linux"
+  when: ansible_facts['system'] == "Linux"
   block:
     - name: Set arch name
       ansible.builtin.set_fact:
-        nvim_arch: "{{ 'arm64' if ansible_architecture == 'aarch64' else 'x86_64' }}"
+        nvim_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'x86_64' }}"
 
     - name: Download and extract Neovim
       ansible.builtin.unarchive:

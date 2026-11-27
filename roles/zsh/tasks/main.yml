@@ -27,7 +27,7 @@
     regexp: '^plugins=\('
     line: 'plugins=(git zsh-autosuggestions web-search copyfile copybuffer dirhistory fzf zsh-syntax-highlighting)'
 
-- name: Add ~/.local/bin, mise, zoxide, direnv & aliases to .zshrc
+- name: Add ~/.local/bin, mise, zoxide, direnv, aliases & smart clip to .zshrc
   ansible.builtin.blockinfile:
     path: "{{ user_home }}/.zshrc"
     marker: "# {mark} ANSIBLE MANAGED BLOCK"
@@ -36,12 +36,27 @@
       command -v mise   >/dev/null && eval "$(mise activate zsh)"
       command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
       command -v direnv >/dev/null && eval "$(direnv hook zsh)"
-      command -v eza    >/dev/null && alias ls='eza --icons' && alias ll='eza -la --icons --git'
+      command -v eza    >/dev/null && alias ls='eza --icons=auto' && alias ll='eza -la --icons=auto --git'
       command -v bat    >/dev/null && alias cat='bat --paging=never'
+
+      # Smart clipboard: macOS, Wayland, X11, and SSH/Headless (OSC 52)
+      clip() {
+        local data
+        data="$(cat)"
+        if command -v pbcopy >/dev/null 2>&1; then
+          printf '%s' "$data" | pbcopy
+        elif [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
+          printf '%s' "$data" | wl-copy
+        elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then
+          printf '%s' "$data" | xclip -selection clipboard
+        else
+          printf '\033]52;c;%s\a' "$(printf '%s' "$data" | base64 | tr -d '\n')"
+        fi
+      }
 
 - name: Set Zsh as default shell (Linux)
   become: true
-  when: ansible_system == "Linux"
+  when: ansible_facts['system'] == "Linux"
   ansible.builtin.user:
     name: "{{ target_user }}"
     shell: /usr/bin/zsh

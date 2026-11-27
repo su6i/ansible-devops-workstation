@@ -1,6 +1,6 @@
 ---
 - name: Install WezTerm & QLMarkdown on macOS
-  when: ansible_os_family == "Darwin"
+  when: ansible_facts['os_family'] == "Darwin"
   community.general.homebrew_cask:
     name: [wezterm, qlmarkdown]
     state: present
@@ -19,12 +19,12 @@
         force: false
 
 - name: Install Linux GUI tools (Markdown Preview & Brightness)
-  when: ansible_system == "Linux"
+  when: ansible_facts['system'] == "Linux"
   block:
     - name: Install WebKit/GTK dependencies for md-preview
       become: true
       ansible.builtin.package:
-        name: "{{ ['python3-gi', 'gir1.2-webkit2-4.1', 'python3-markdown'] if ansible_os_family == 'Debian' else (['python3-gobject', 'webkit2gtk4.1', 'python3-markdown'] if ansible_os_family == 'RedHat' else ['python-gobject', 'webkit2gtk-4.1', 'python-markdown']) }}"
+        name: "{{ ['python3-gi', 'gir1.2-webkit2-4.1', 'python3-markdown'] if ansible_facts['os_family'] == 'Debian' else (['python3-gobject', 'webkit2gtk4.1', 'python3-markdown'] if ansible_facts['os_family'] == 'RedHat' else ['python-gobject', 'webkit2gtk-4.1', 'python-markdown']) }}"
         state: present
       ignore_errors: true
 
@@ -34,3 +34,133 @@
         dest: "{{ user_home }}/.local/bin/{{ item }}"
         mode: "0755"
       loop: [md-preview, brightness.sh]
+
+    # ---------------------------------------------------------
+    # Thunar (XFCE) — Spacebar Quick Preview for Markdown
+    # ---------------------------------------------------------
+    - name: Check if Thunar is installed
+      ansible.builtin.command: which thunar
+      register: thunar_installed
+      failed_when: false
+      changed_when: false
+
+    - name: Configure Thunar Markdown Quick Preview (Space)
+      when: thunar_installed.rc == 0
+      block:
+        - name: Ensure Thunar config directory exists
+          ansible.builtin.file:
+            path: "{{ user_home }}/.config/Thunar"
+            state: directory
+            mode: "0755"
+
+        - name: Create default uca.xml if missing
+          ansible.builtin.copy:
+            content: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <actions>
+              </actions>
+            dest: "{{ user_home }}/.config/Thunar/uca.xml"
+            force: false
+            mode: "0644"
+
+        - name: Check if Markdown Quick Preview action exists in uca.xml
+          ansible.builtin.command: grep -q "Markdown Quick Preview" "{{ user_home }}/.config/Thunar/uca.xml"
+          register: thunar_action_exists
+          failed_when: false
+          changed_when: false
+
+        - name: Add Markdown Quick Preview action to Thunar uca.xml
+          when: thunar_action_exists.rc != 0
+          ansible.builtin.shell: |
+            thunar -q 2>/dev/null || true
+            sleep 1
+            sed -i "s|</actions>|<action>\n\t<icon></icon>\n\t<name>Markdown Quick Preview</name>\n\t<submenu></submenu>\n\t<unique-id>1795006744523924-1</unique-id>\n\t<command>{{ user_home }}/.local/bin/md-preview %f</command>\n\t<description>Quick Look for Markdown</description>\n\t<range>*</range>\n\t<patterns>*.md;*.markdown</patterns>\n\t<text-files/>\n</action>\n</actions>|" "{{ user_home }}/.config/Thunar/uca.xml"
+          changed_when: true
+
+        - name: Bind Space key to Markdown Quick Preview in Thunar accels.scm
+          ansible.builtin.lineinfile:
+            path: "{{ user_home }}/.config/Thunar/accels.scm"
+            regexp: 'uca-action-1795006744523924-1'
+            line: '(gtk_accel_path "<Actions>/ThunarActions/uca-action-1795006744523924-1" "space")'
+            create: true
+            mode: "0644"
+
+    # ---------------------------------------------------------
+    # Nautilus (GNOME) — Spacebar Quick Preview via Sushi
+    # ---------------------------------------------------------
+    - name: Check if Nautilus is installed
+      ansible.builtin.command: which nautilus
+      register: nautilus_installed
+      failed_when: false
+      changed_when: false
+
+    - name: Configure GNOME Sushi for Markdown
+      when: nautilus_installed.rc == 0
+      become: true
+      block:
+        - name: Install gnome-sushi
+          ansible.builtin.package:
+            name: "{{ 'gnome-sushi' if ansible_facts['os_family'] == 'Debian' else 'sushi' }}"
+            state: present
+
+        - name: Check if sushi office.js exists
+          ansible.builtin.stat:
+            path: /usr/share/sushi/viewers/office.js
+          register: sushi_office_js
+
+        - name: Disable office viewer for Markdown in Sushi
+          when: sushi_office_js.stat.exists
+          ansible.builtin.replace:
+            path: /usr/share/sushi/viewers/office.js
+            regexp: "(?<!// )('text/(x-)?markdown')"
+            replace: '// \1'
+          register: sushi_patched
+
+        - name: Restart sushi if patched
+          when: sushi_patched.changed
+          ansible.builtin.command: pkill -f sushi
+          failed_when: false
+          changed_when: false
+
+# ---------------------------------------------------------
+# VS Code Extensions & Ansible-lint paths (All OS)
+# ---------------------------------------------------------
+- name: Check if VS Code CLI is installed
+  ansible.builtin.command: which code
+  register: vscode_installed
+  failed_when: false
+  changed_when: false
+
+- name: Manage VS Code extensions and Ansible paths
+  when: vscode_installed.rc == 0
+  block:
+    - name: Get currently installed VS Code extensions
+      ansible.builtin.command: code --list-extensions
+      register: installed_extensions
+      changed_when: false
+
+    - name: Install essential DevOps & Coding VS Code extensions
+      ansible.builtin.command: "code --install-extension {{ item }}"
+      loop:
+        - redhat.ansible
+        - redhat.vscode-yaml
+        - ms-python.python
+        - charliermarsh.ruff
+        - ms-azuretools.vscode-docker
+        - timonwong.shellcheck
+        - ms-vscode.powershell
+        - eamodio.gitlens
+      when: item not in installed_extensions.stdout_lines
+      register: ext_install
+      changed_when: "'successfully installed' in ext_install.stdout"
+
+    - name: Configure VS Code Ansible & ansible-lint paths (uv)
+      ansible.builtin.shell: |
+        SETTINGS="{{ user_home }}/.config/Code/User/settings.json"
+        if [ "$(uname -s)" = "Darwin" ]; then
+          SETTINGS="{{ user_home }}/Library/Application Support/Code/User/settings.json"
+        fi
+        mkdir -p "$(dirname "$SETTINGS")"
+        [ -f "$SETTINGS" ] || echo '{}' > "$SETTINGS"
+        jq '.["ansible.ansible.path"] = "{{ user_home }}/.local/bin/ansible" | .["ansible.validation.lint.path"] = "{{ user_home }}/.local/bin/ansible-lint"' "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
+      changed_when: false

@@ -1,17 +1,51 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "$(uname -s)" == "Darwin" ]]; then
-  command -v brew >/dev/null 2>&1 || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  brew install git ansible
-elif command -v apt-get >/dev/null 2>&1; then
-  sudo apt-get update && sudo apt-get install -y git ansible
-elif command -v dnf >/dev/null 2>&1; then
-  sudo dnf install -y epel-release || true
-  sudo dnf install -y git ansible-core
-elif command -v pacman >/dev/null 2>&1; then
-  sudo pacman -Sy --needed --noconfirm git ansible
+# 1. Ask for sudo password ONCE (stored in a 600 temp file, auto-deleted on exit)
+PASS_FILE="$(mktemp)"
+chmod 600 "$PASS_FILE"
+trap 'rm -f "$PASS_FILE"' EXIT
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  read -rsp "[sudo] Password for $USER: " SUDO_PASS
+  echo ""
+  printf '%s\n' "$SUDO_PASS" > "$PASS_FILE"
+  # Validate password immediately
+  sudo -S -v < "$PASS_FILE"
 fi
 
-# Run Ansible Playbook (any arguments passed to bootstrap.sh are forwarded directly to ansible-playbook)
-ansible-playbook -i "localhost," -c local local.yml --ask-become-pass "$@"
+# 2. Install minimal prerequisites (git & curl)
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  command -v brew >/dev/null 2>&1 || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  brew install git curl
+elif command -v apt-get >/dev/null 2>&1; then
+  sudo -S apt-get update < "$PASS_FILE"
+  sudo -S apt-get install -y git curl < "$PASS_FILE"
+elif command -v dnf >/dev/null 2>&1; then
+  sudo -S dnf install -y epel-release < "$PASS_FILE" || true
+  sudo -S dnf install -y git curl < "$PASS_FILE"
+elif command -v pacman >/dev/null 2>&1; then
+  sudo -S pacman -Sy --needed --noconfirm git curl < "$PASS_FILE"
+fi
+
+# 3. Install uv if missing and ensure ~/.local/bin is in PATH
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v uv >/dev/null 2>&1; then
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
+
+# 4. Install ansible & ansible-lint via uv
+if ! command -v ansible-playbook >/dev/null 2>&1; then
+  uv tool install --with-executables-from ansible-core ansible
+fi
+
+if ! command -v ansible-lint >/dev/null 2>&1; then
+  uv tool install ansible-lint
+fi
+
+# 5. Run Ansible Playbook without asking for password again
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  ansible-playbook -i "localhost," -c local local.yml "$@"
+else
+  ansible-playbook -i "localhost," -c local local.yml --become-password-file "$PASS_FILE" "$@"
+fi

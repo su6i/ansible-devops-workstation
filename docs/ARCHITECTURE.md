@@ -28,7 +28,7 @@ ansible-devops-workstation/
     │   └── files/
     │       ├── brightness.sh   # Dynamic xrandr brightness utility
     │       ├── md-preview      # GTK3 + WebKit2 Markdown previewer
-    │       └── wezterm.lua     # WezTerm config with JetBrainsMono + Vazir Code + Vazirmatn fallback
+    │       └── wezterm.lua     # WezTerm config (JetBrainsMono + Vazir Code + Vazirmatn, Left Option compose / Right Option Alt)
     └── devops_extra/tasks/main.yml  # Opt-in IaC/K8s tools (kubectl, terraform, ansible-lint)
 ```
 

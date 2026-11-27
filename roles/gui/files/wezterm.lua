@@ -40,6 +40,10 @@ config.automatically_reload_config = true
 config.window_close_confirmation = 'NeverPrompt'
 config.scrollback_lines = 10000
 
+-- macOS Option keys: Left Option composes French/AZERTY symbols (~, {, [, |, \), Right Option acts as terminal Alt/Meta
+config.send_composed_key_when_left_alt_is_pressed = true
+config.send_composed_key_when_right_alt_is_pressed = false
+
 -- Cursor style
 config.default_cursor_style = 'BlinkingBar'
 

@@ -1,13 +1,13 @@
 ---
 - name: Install Docker CLI + Colima on macOS (Headless)
-  when: ansible_os_family == "Darwin"
+  when: ansible_facts['os_family'] == "Darwin"
   community.general.homebrew:
     name: [docker, docker-compose, colima]
     state: present
 
 - name: Install Docker Engine (CLI) on Linux
   become: true
-  when: ansible_system == "Linux"
+  when: ansible_facts['system'] == "Linux"
   block:
     - name: Run official Docker convenience script
       ansible.builtin.shell: curl -fsSL https://get.docker.com | sh

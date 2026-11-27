@@ -3,8 +3,8 @@
   hosts: localhost
   connection: local
   vars:
-    user_home: "{{ ansible_env.HOME }}"
-    target_user: "{{ ansible_env.USER }}"
+    user_home: "{{ ansible_facts['env']['HOME'] }}"
+    target_user: "{{ ansible_facts['env']['USER'] }}"
 
   roles:
     - { role: core,         tags: [core] }

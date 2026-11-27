@@ -24,11 +24,13 @@ ansible-devops-workstation/
     ├── fonts/tasks/main.yml    # Lean Nerd Fonts + Vazir Code (monospace Persian) + Vazirmatn + terminal font config
     ├── gui/
     │   ├── handlers/main.yml   # Handlers (e.g., Restart sushi)
-    │   ├── tasks/main.yml      # WezTerm, Markdown quick preview (Thunar/Sushi/QL), VS Code extensions
+    │   ├── tasks/main.yml      # WezTerm, Open in WezTerm (Finder/Thunar/Nautilus/Dolphin), Markdown preview, VS Code
     │   └── files/
     │       ├── brightness.sh   # Dynamic xrandr brightness utility
     │       ├── md-preview      # GTK3 + WebKit2 Markdown previewer
-    │       └── wezterm.lua     # WezTerm config (JetBrainsMono + Vazir Code + Vazirmatn, Left Option compose / Right Option Alt)
+    │       ├── wezterm.lua     # WezTerm config (JetBrainsMono + Vazir Code + Vazirmatn, Left Option compose / Right Option Alt)
+    │       ├── macos/          # macOS Finder Quick Action (OpenInWezTerm.workflow)
+    │       └── linux/          # Nautilus script & KDE Dolphin service menu for Open in WezTerm
     └── devops_extra/tasks/main.yml  # Opt-in IaC/K8s tools (kubectl, terraform, ansible-lint)
 ```
 

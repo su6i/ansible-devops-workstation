@@ -1,30 +1,55 @@
 ---
 - name: Install fonts on macOS
   when: ansible_facts['os_family'] == "Darwin"
-  community.general.homebrew_cask:
-    name:
-      - font-jetbrains-mono-nerd-font
-      - font-symbols-only-nerd-font
-      - font-vazirmatn
-    state: present
+  block:
+    - name: Install Nerd Fonts and Vazirmatn via Homebrew Cask
+      community.general.homebrew_cask:
+        name:
+          - font-jetbrains-mono-nerd-font
+          - font-symbols-only-nerd-font
+          - font-vazirmatn
+        state: present
+
+    - name: Ensure VazirCode font directory exists on macOS
+      ansible.builtin.file:
+        path: "{{ user_home }}/Library/Fonts/VazirCode"
+        state: directory
+        mode: "0755"
+
+    - name: Download & extract Vazir Code font on macOS
+      ansible.builtin.unarchive:
+        src: "https://github.com/rastikerdar/vazir-code-font/releases/download/v1.1.2/vazir-code-font-v1.1.2.zip"
+        dest: "{{ user_home }}/Library/Fonts/VazirCode"
+        remote_src: true
+        creates: "{{ user_home }}/Library/Fonts/VazirCode/Vazir-Code.ttf"
 
 - name: Install lean Nerd Fonts on Linux
   when: ansible_facts['system'] == "Linux"
   block:
-    - name: Create NerdFonts directory
+    - name: Create NerdFonts and VazirCode directories
       ansible.builtin.file:
-        path: "{{ user_home }}/.local/share/fonts/NerdFonts/{{ item }}"
+        path: "{{ user_home }}/.local/share/fonts/{{ item }}"
         state: directory
         mode: "0755"
-      loop: [JetBrainsMono, NerdFontsSymbolsOnly]
+      loop:
+        - NerdFonts/JetBrainsMono
+        - NerdFonts/NerdFontsSymbolsOnly
+        - VazirCode
 
-    - name: Download & extract fonts
+    - name: Download & extract Nerd Fonts
       ansible.builtin.unarchive:
         src: "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.3.0/{{ item }}.zip"
         dest: "{{ user_home }}/.local/share/fonts/NerdFonts/{{ item }}"
         remote_src: true
         creates: "{{ user_home }}/.local/share/fonts/NerdFonts/{{ item }}/README.md"
       loop: [JetBrainsMono, NerdFontsSymbolsOnly]
+
+    - name: Download & extract Vazir Code font (monospace Persian)
+      ansible.builtin.unarchive:
+        src: "https://github.com/rastikerdar/vazir-code-font/releases/download/v1.1.2/vazir-code-font-v1.1.2.zip"
+        dest: "{{ user_home }}/.local/share/fonts/VazirCode"
+        remote_src: true
+        creates: "{{ user_home }}/.local/share/fonts/VazirCode/Vazir-Code.ttf"
 
     - name: Install Vazirmatn font (Debian/RHEL/Arch)
       become: true

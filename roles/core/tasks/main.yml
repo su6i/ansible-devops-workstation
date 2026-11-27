@@ -123,32 +123,59 @@
     state: present
 
 # Install distro-agnostic modern CLI tools on Linux via mise and official scripts
+- name: Download uv installer (Linux)
+  when: ansible_facts['system'] == "Linux"
+  ansible.builtin.get_url:
+    url: https://astral.sh/uv/install.sh
+    dest: /tmp/install-uv.sh
+    mode: "0755"
+
 - name: Install uv (Linux)
   when: ansible_facts['system'] == "Linux"
-  ansible.builtin.shell: curl -LsSf https://astral.sh/uv/install.sh | sh
+  ansible.builtin.command: sh /tmp/install-uv.sh
   args:
     creates: "{{ user_home }}/.local/bin/uv"
 
+- name: Download mise installer (Linux)
+  when: ansible_facts['system'] == "Linux"
+  ansible.builtin.get_url:
+    url: https://mise.run
+    dest: /tmp/install-mise.sh
+    mode: "0755"
+
 - name: Install mise (Linux)
   when: ansible_facts['system'] == "Linux"
-  ansible.builtin.shell: curl https://mise.run | sh
+  ansible.builtin.command: sh /tmp/install-mise.sh
   args:
     creates: "{{ user_home }}/.local/bin/mise"
 
 - name: Install modern DevOps CLI tools via mise (Linux)
   when: ansible_facts['system'] == "Linux"
-  ansible.builtin.shell: |
-    "{{ user_home }}/.local/bin/mise" use -g eza bat zoxide glow lazygit lazydocker yq
+  ansible.builtin.command: >
+    {{ user_home }}/.local/bin/mise use -g eza bat zoxide glow lazygit lazydocker yq
   changed_when: false
+
+- name: Download herdr installer (Linux)
+  when: ansible_facts['system'] == "Linux"
+  ansible.builtin.get_url:
+    url: https://herdr.dev/install.sh
+    dest: /tmp/install-herdr.sh
+    mode: "0755"
 
 - name: Install herdr (Agent Terminal Multiplexer - Linux)
   when: ansible_facts['system'] == "Linux"
-  ansible.builtin.shell: curl -fsSL https://herdr.dev/install.sh | sh
+  ansible.builtin.command: sh /tmp/install-herdr.sh
   args:
     creates: "{{ user_home }}/.local/bin/herdr"
 
+- name: Download Antigravity CLI installer (agy)
+  ansible.builtin.get_url:
+    url: https://antigravity.google/cli/install.sh
+    dest: /tmp/install-agy.sh
+    mode: "0755"
+
 - name: Install Antigravity CLI (agy)
-  ansible.builtin.shell: curl -fsSL https://antigravity.google/cli/install.sh | bash
+  ansible.builtin.command: bash /tmp/install-agy.sh
   args:
     creates: "{{ user_home }}/.local/bin/agy"
 
@@ -156,4 +183,5 @@
   ansible.builtin.git:
     repo: "https://github.com/su6i/amir-cli.git"
     dest: "{{ user_home }}/amir-cli"
+    version: main
     update: false

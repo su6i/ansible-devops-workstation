@@ -1,0 +1,5 @@
+---
+- name: Restart sushi
+  ansible.builtin.command: pkill -f sushi
+  failed_when: false
+  changed_when: false

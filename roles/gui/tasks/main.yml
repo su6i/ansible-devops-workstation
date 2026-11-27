@@ -16,6 +16,7 @@
       ansible.builtin.copy:
         src: wezterm.lua
         dest: "{{ user_home }}/.config/wezterm/wezterm.lua"
+        mode: "0644"
         force: false
 
 - name: Install Linux GUI tools (Markdown Preview & Brightness)
@@ -24,9 +25,14 @@
     - name: Install WebKit/GTK dependencies for md-preview
       become: true
       ansible.builtin.package:
-        name: "{{ ['python3-gi', 'gir1.2-webkit2-4.1', 'python3-markdown'] if ansible_facts['os_family'] == 'Debian' else (['python3-gobject', 'webkit2gtk4.1', 'python3-markdown'] if ansible_facts['os_family'] == 'RedHat' else ['python-gobject', 'webkit2gtk-4.1', 'python-markdown']) }}"
+        name: >-
+          {{ ['python3-gi', 'gir1.2-webkit2-4.1', 'python3-markdown']
+          if ansible_facts['os_family'] == 'Debian'
+          else (['python3-gobject', 'webkit2gtk4.1', 'python3-markdown']
+          if ansible_facts['os_family'] == 'RedHat'
+          else ['python-gobject', 'webkit2gtk-4.1', 'python-markdown']) }}
         state: present
-      ignore_errors: true
+      failed_when: false
 
     - name: Install md-preview and fixed brightness.sh
       ansible.builtin.copy:
@@ -40,12 +46,12 @@
     # ---------------------------------------------------------
     - name: Check if Thunar is installed
       ansible.builtin.command: which thunar
-      register: thunar_installed
+      register: gui_thunar_installed
       failed_when: false
       changed_when: false
 
     - name: Configure Thunar Markdown Quick Preview (Space)
-      when: thunar_installed.rc == 0
+      when: gui_thunar_installed.rc == 0
       block:
         - name: Ensure Thunar config directory exists
           ansible.builtin.file:
@@ -65,16 +71,24 @@
 
         - name: Check if Markdown Quick Preview action exists in uca.xml
           ansible.builtin.command: grep -q "Markdown Quick Preview" "{{ user_home }}/.config/Thunar/uca.xml"
-          register: thunar_action_exists
+          register: gui_thunar_action_exists
           failed_when: false
           changed_when: false
 
         - name: Add Markdown Quick Preview action to Thunar uca.xml
-          when: thunar_action_exists.rc != 0
+          when: gui_thunar_action_exists.rc != 0
           ansible.builtin.shell: |
+            set -o pipefail
             thunar -q 2>/dev/null || true
             sleep 1
-            sed -i "s|</actions>|<action>\n\t<icon></icon>\n\t<name>Markdown Quick Preview</name>\n\t<submenu></submenu>\n\t<unique-id>1795006744523924-1</unique-id>\n\t<command>{{ user_home }}/.local/bin/md-preview %f</command>\n\t<description>Quick Look for Markdown</description>\n\t<range>*</range>\n\t<patterns>*.md;*.markdown</patterns>\n\t<text-files/>\n</action>\n</actions>|" "{{ user_home }}/.config/Thunar/uca.xml"
+            ACTION="<action>\n\t<icon></icon>\n\t<name>Markdown Quick Preview</name>"
+            ACTION="$ACTION\n\t<submenu></submenu>\n\t<unique-id>1795006744523924-1</unique-id>"
+            ACTION="$ACTION\n\t<command>{{ user_home }}/.local/bin/md-preview %f</command>"
+            ACTION="$ACTION\n\t<description>Quick Look for Markdown</description>"
+            ACTION="$ACTION\n\t<range>*</range>\n\t<patterns>*.md;*.markdown</patterns>\n\t<text-files/>\n</action>"
+            sed -i "s|</actions>|${ACTION}\n</actions>|" "{{ user_home }}/.config/Thunar/uca.xml"
+          args:
+            executable: /bin/bash
           changed_when: true
 
         - name: Bind Space key to Markdown Quick Preview in Thunar accels.scm
@@ -90,12 +104,12 @@
     # ---------------------------------------------------------
     - name: Check if Nautilus is installed
       ansible.builtin.command: which nautilus
-      register: nautilus_installed
+      register: gui_nautilus_installed
       failed_when: false
       changed_when: false
 
     - name: Configure GNOME Sushi for Markdown
-      when: nautilus_installed.rc == 0
+      when: gui_nautilus_installed.rc == 0
       become: true
       block:
         - name: Install gnome-sushi
@@ -106,37 +120,31 @@
         - name: Check if sushi office.js exists
           ansible.builtin.stat:
             path: /usr/share/sushi/viewers/office.js
-          register: sushi_office_js
+          register: gui_sushi_office_js
 
         - name: Disable office viewer for Markdown in Sushi
-          when: sushi_office_js.stat.exists
+          when: gui_sushi_office_js.stat.exists
           ansible.builtin.replace:
             path: /usr/share/sushi/viewers/office.js
             regexp: "(?<!// )('text/(x-)?markdown')"
             replace: '// \1'
-          register: sushi_patched
-
-        - name: Restart sushi if patched
-          when: sushi_patched.changed
-          ansible.builtin.command: pkill -f sushi
-          failed_when: false
-          changed_when: false
+          notify: Restart sushi
 
 # ---------------------------------------------------------
 # VS Code Extensions & Ansible-lint paths (All OS)
 # ---------------------------------------------------------
 - name: Check if VS Code CLI is installed
   ansible.builtin.command: which code
-  register: vscode_installed
+  register: gui_vscode_installed
   failed_when: false
   changed_when: false
 
 - name: Manage VS Code extensions and Ansible paths
-  when: vscode_installed.rc == 0
+  when: gui_vscode_installed.rc == 0
   block:
     - name: Get currently installed VS Code extensions
       ansible.builtin.command: code --list-extensions
-      register: installed_extensions
+      register: gui_installed_extensions
       changed_when: false
 
     - name: Install essential DevOps & Coding VS Code extensions
@@ -150,17 +158,23 @@
         - timonwong.shellcheck
         - ms-vscode.powershell
         - eamodio.gitlens
-      when: item not in installed_extensions.stdout_lines
-      register: ext_install
-      changed_when: "'successfully installed' in ext_install.stdout"
+      when: item not in gui_installed_extensions.stdout_lines
+      register: gui_ext_install
+      changed_when: "'successfully installed' in gui_ext_install.stdout"
 
     - name: Configure VS Code Ansible & ansible-lint paths (uv)
       ansible.builtin.shell: |
+        set -o pipefail
         SETTINGS="{{ user_home }}/.config/Code/User/settings.json"
         if [ "$(uname -s)" = "Darwin" ]; then
           SETTINGS="{{ user_home }}/Library/Application Support/Code/User/settings.json"
         fi
         mkdir -p "$(dirname "$SETTINGS")"
         [ -f "$SETTINGS" ] || echo '{}' > "$SETTINGS"
-        jq '.["ansible.ansible.path"] = "{{ user_home }}/.local/bin/ansible" | .["ansible.validation.lint.path"] = "{{ user_home }}/.local/bin/ansible-lint"' "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
+        jq --arg ans "{{ user_home }}/.local/bin/ansible" \
+           --arg lint "{{ user_home }}/.local/bin/ansible-lint" \
+           '.["ansible.ansible.path"] = $ans | .["ansible.validation.lint.path"] = $lint' \
+           "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
+      args:
+        executable: /bin/bash
       changed_when: false

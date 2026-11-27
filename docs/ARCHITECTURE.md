@@ -23,6 +23,7 @@ ansible-devops-workstation/
     ├── docker/tasks/main.yml   # Headless Docker Engine (Linux) / Docker + Colima (macOS)
     ├── fonts/tasks/main.yml    # Lean Nerd Fonts + Vazirmatn + terminal font auto-config
     ├── gui/
+    │   ├── handlers/main.yml   # Handlers (e.g., Restart sushi)
     │   ├── tasks/main.yml      # WezTerm, Markdown quick preview (Thunar/Sushi/QL), VS Code extensions
     │   └── files/
     │       ├── brightness.sh   # Dynamic xrandr brightness utility
@@ -37,6 +38,7 @@ ansible-devops-workstation/
 2. **`uv`-Managed Control Plane:** `bootstrap.sh` installs only `git` and `curl` via the OS package manager, then installs `uv`, `ansible` (with `--with-executables-from ansible-core`), and `ansible-lint` in isolated `uv` tool environments.
 3. **Single-Prompt Privilege Escalation:** On Linux, `bootstrap.sh` prompts once for the `sudo` password into a `0600` temp file (cleaned up via `trap ... EXIT`) and passes `--become-password-file` to `ansible-playbook`.
 4. **Modern Facts Syntax:** All playbooks and tasks use `ansible_facts[...]` (e.g., `ansible_facts['os_family']`, `ansible_facts['system']`) to stay compatible with `ansible-core >= 2.19` without deprecation warnings.
+5. **CI Linting:** `.github/workflows/lint.yml` installs `community.general` before running `ansible-lint` so cross-platform modules (`pacman`, `homebrew`, `homebrew_cask`) resolve cleanly.
 
 ---
 

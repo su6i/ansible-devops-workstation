@@ -51,7 +51,7 @@ git clone https://github.com/su6i/ansible-devops-workstation.git && cd ansible-d
 | `zsh` | `zsh` | Zsh, Oh My Zsh, Powerlevel10k, plugins, `eza --icons=auto` aliases, and smart `clip()` (macOS / Wayland / X11 / OSC 52). |
 | `neovim` | `neovim` | Latest stable Neovim with `lazy.nvim`, Treesitter, Telescope, Neo-tree, Git signs, and Mason LSPs (Python, Bash, PowerShell, Docker, YAML, Terraform, Ansible). |
 | `docker` | `docker` | Headless CLI-only Docker Engine on Linux; `docker` + `colima` on macOS. |
-| `fonts` | `fonts` | Lean Nerd Fonts (`JetBrainsMono`, `SymbolsOnly`) + Persian fallback (`Vazirmatn`) with terminal auto-configuration. |
+| `fonts` | `fonts` | Lean Nerd Fonts (`JetBrainsMono`, `SymbolsOnly`), monospace Persian (`Vazir Code`), and `Vazirmatn` fallback with terminal auto-configuration. |
 | `gui` | `gui` | WezTerm config, Markdown Quick Look (`QLMarkdown` / `md-preview` + Thunar `Space` / GNOME Sushi), dynamic `xrandr` brightness script, and VS Code DevOps extensions + `uv` Ansible paths. |
 | `devops_extra` | `devops_extra` *(opt-in)* | Optional IaC & Kubernetes tooling (`kubectl`, `terraform`, `ansible-lint`). Skipped by default. |
 

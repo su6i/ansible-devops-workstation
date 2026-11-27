@@ -21,14 +21,14 @@ ansible-devops-workstation/
     │   ├── tasks/main.yml      # Latest stable Neovim binary + config deployment
     │   └── files/init.lua      # lazy.nvim + Mason LSPs + Treesitter + Telescope + Neo-tree
     ├── docker/tasks/main.yml   # Headless Docker Engine (Linux) / Docker + Colima (macOS)
-    ├── fonts/tasks/main.yml    # Lean Nerd Fonts + Vazirmatn + terminal font auto-config
+    ├── fonts/tasks/main.yml    # Lean Nerd Fonts + Vazir Code (monospace Persian) + Vazirmatn + terminal font config
     ├── gui/
     │   ├── handlers/main.yml   # Handlers (e.g., Restart sushi)
     │   ├── tasks/main.yml      # WezTerm, Markdown quick preview (Thunar/Sushi/QL), VS Code extensions
     │   └── files/
     │       ├── brightness.sh   # Dynamic xrandr brightness utility
     │       ├── md-preview      # GTK3 + WebKit2 Markdown previewer
-    │       └── wezterm.lua     # WezTerm config with JetBrainsMono + Vazirmatn fallback
+    │       └── wezterm.lua     # WezTerm config with JetBrainsMono + Vazir Code + Vazirmatn fallback
     └── devops_extra/tasks/main.yml  # Opt-in IaC/K8s tools (kubectl, terraform, ansible-lint)
 ```
 

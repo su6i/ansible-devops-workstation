@@ -5,9 +5,10 @@
 local wezterm = require 'wezterm'
 local config = wezterm.config_builder()
 
--- Cross-platform font fallback (Nerd Font + Persian Vazirmatn)
+-- Cross-platform font fallback (Nerd Font + Monospace Persian Vazir Code + Vazirmatn)
 config.font = wezterm.font_with_fallback({
   'JetBrainsMono Nerd Font',
+  'Vazir Code',
   'Vazirmatn',
 })
 config.font_size = 11.0

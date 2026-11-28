@@ -13,5 +13,6 @@
     - { role: docker, tags: [docker] }
     - { role: fonts, tags: [fonts] }
     - { role: gui, tags: [gui] }
+    - { role: amir_cli, tags: [amir-cli, amir_cli] }
     # This role is not executed by default (run with --tags devops_extra)
     - { role: devops_extra, tags: [devops_extra, never] }

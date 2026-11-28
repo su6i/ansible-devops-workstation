@@ -1,0 +1,149 @@
+---
+- name: Ensure ~/.local/bin exists for amir-cli
+  ansible.builtin.file:
+    path: "{{ user_home }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+- name: Install amir-cli system dependencies (Debian/Ubuntu)
+  become: true
+  when: ansible_facts['os_family'] == "Debian"
+  ansible.builtin.apt:
+    name:
+      - git
+      - curl
+      - bc
+      - ffmpeg
+      - qrencode
+      - imagemagick
+      - librsvg2-bin
+    state: present
+    update_cache: true
+
+- name: Install amir-cli system dependencies (RHEL/AlmaLinux)
+  become: true
+  when: ansible_facts['os_family'] == "RedHat"
+  block:
+    - name: Install base amir-cli packages (RHEL/AlmaLinux)
+      ansible.builtin.dnf:
+        name:
+          - git
+          - curl
+          - bc
+          - qrencode
+          - ImageMagick
+          - librsvg2-tools
+        state: present
+
+    - name: Install ffmpeg if available in enabled repos (RHEL/AlmaLinux)
+      ansible.builtin.dnf:
+        name: ffmpeg
+        state: present
+      register: amir_cli_ffmpeg_install
+      failed_when: false
+
+- name: Install amir-cli system dependencies (Arch)
+  become: true
+  when: ansible_facts['os_family'] == "Archlinux"
+  community.general.pacman:
+    name:
+      - git
+      - curl
+      - bc
+      - ffmpeg
+      - qrencode
+      - imagemagick
+      - librsvg
+    state: present
+
+- name: Install amir-cli system dependencies (macOS)
+  when: ansible_facts['os_family'] == "Darwin"
+  community.general.homebrew:
+    name:
+      - git
+      - curl
+      - bc
+      - ffmpeg
+      - qrencode
+      - imagemagick
+      - librsvg
+      - uv
+    state: present
+
+- name: Ensure uv is installed for amir-cli (Linux)
+  when: ansible_facts['system'] == "Linux"
+  block:
+    - name: Download uv installer for amir-cli
+      ansible.builtin.get_url:
+        url: https://astral.sh/uv/install.sh
+        dest: /tmp/install-uv.sh
+        mode: "0755"
+
+    - name: Install uv for amir-cli
+      ansible.builtin.command: sh /tmp/install-uv.sh
+      args:
+        creates: "{{ user_home }}/.local/bin/uv"
+
+- name: Clone amir-cli repository
+  ansible.builtin.git:
+    repo: "https://github.com/su6i/amir-cli.git"
+    dest: "{{ user_home }}/amir-cli"
+    version: main
+    update: false
+
+- name: Sync amir-cli Python virtual environment via uv
+  ansible.builtin.command:
+    cmd: uv sync --frozen
+    chdir: "{{ user_home }}/amir-cli"
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  changed_when: false
+
+- name: Symlink amir executable to ~/.local/bin/amir
+  ansible.builtin.file:
+    src: "{{ user_home }}/amir-cli/amir"
+    dest: "{{ user_home }}/.local/bin/amir"
+    state: link
+
+- name: Ensure ~/.amir-cli config directory exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.amir-cli"
+    state: directory
+    mode: "0755"
+
+- name: Check if ~/.amir already exists
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.amir"
+  register: amir_cli_legacy_dir
+
+- name: Ensure ~/.amir backward-compat symlink exists
+  when: not amir_cli_legacy_dir.stat.exists
+  ansible.builtin.file:
+    src: "{{ user_home }}/.amir-cli"
+    dest: "{{ user_home }}/.amir"
+    state: link
+
+- name: Check if amir-cli Zsh completions exist
+  ansible.builtin.stat:
+    path: "{{ user_home }}/amir-cli/completions/_amir"
+  register: amir_cli_zsh_completion
+
+- name: Check if Oh My Zsh custom directory exists
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.oh-my-zsh/custom"
+  register: amir_cli_omz_custom_dir
+
+- name: Install amir Zsh completions into Oh My Zsh
+  when: amir_cli_zsh_completion.stat.exists and amir_cli_omz_custom_dir.stat.exists
+  block:
+    - name: Ensure Oh My Zsh completions directory exists
+      ansible.builtin.file:
+        path: "{{ user_home }}/.oh-my-zsh/custom/completions"
+        state: directory
+        mode: "0755"
+
+    - name: Symlink _amir Zsh completion
+      ansible.builtin.file:
+        src: "{{ user_home }}/amir-cli/completions/_amir"
+        dest: "{{ user_home }}/.oh-my-zsh/custom/completions/_amir"
+        state: link

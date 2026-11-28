@@ -178,10 +178,3 @@
   ansible.builtin.command: bash /tmp/install-agy.sh
   args:
     creates: "{{ user_home }}/.local/bin/agy"
-
-- name: Clone amir-cli repository
-  ansible.builtin.git:
-    repo: "https://github.com/su6i/amir-cli.git"
-    dest: "{{ user_home }}/amir-cli"
-    version: main
-    update: false

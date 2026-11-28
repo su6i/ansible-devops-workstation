@@ -15,7 +15,8 @@ ansible-devops-workstation/
 ├── docs/
 │   └── ARCHITECTURE.md         # This document
 └── roles/
-    ├── core/tasks/main.yml     # Cross-distro CLI tools, uv, mise, herdr, agy, amir-cli
+    ├── core/tasks/main.yml     # Cross-distro CLI tools, uv, mise, herdr, agy
+    ├── amir_cli/tasks/main.yml # Automated amir-cli installation, uv venv sync, symlink & completions
     ├── zsh/tasks/main.yml      # Oh My Zsh, Powerlevel10k, plugins, eza aliases, smart clip()
     ├── neovim/
     │   ├── tasks/main.yml      # Latest stable Neovim binary + config deployment
@@ -36,7 +37,7 @@ ansible-devops-workstation/
 
 ## Core Design Principles
 
-1. **Idempotency & Tag-Driven Execution:** Every role is tagged (`core`, `zsh`, `neovim`, `docker`, `fonts`, `gui`, `devops_extra`) so the same playbook provisions both full desktops and headless servers (`--skip-tags "gui,fonts"`).
+1. **Idempotency & Tag-Driven Execution:** Every role is tagged (`core`, `zsh`, `neovim`, `docker`, `fonts`, `gui`, `amir-cli`, `devops_extra`) so the same playbook provisions both full desktops and headless servers (`--skip-tags "gui,fonts"`).
 2. **`uv`-Managed Control Plane:** `bootstrap.sh` installs only `git` and `curl` via the OS package manager, then installs `uv`, `ansible` (with `--with-executables-from ansible-core`), and `ansible-lint` in isolated `uv` tool environments.
 3. **Single-Prompt Privilege Escalation:** On Linux, `bootstrap.sh` prompts once for the `sudo` password into a `0600` temp file (cleaned up via `trap ... EXIT`) and passes `--become-password-file` to `ansible-playbook`.
 4. **Modern Facts Syntax:** All playbooks and tasks use `ansible_facts[...]` (e.g., `ansible_facts['os_family']`, `ansible_facts['system']`) to stay compatible with `ansible-core >= 2.19` without deprecation warnings.

@@ -41,18 +41,19 @@ git clone https://github.com/su6i/ansible-devops-workstation.git && cd ansible-d
 | **Full Desktop / macOS Setup (default)** | `./bootstrap.sh` |
 | **Headless Linux Server (skip GUI & fonts)** | `./bootstrap.sh --skip-tags "gui,fonts"` |
 | **Full Setup + Optional DevOps Tools** | `./bootstrap.sh --tags "all,devops_extra"` |
-| **Run a Single Role (e.g., Neovim)** | `./bootstrap.sh --tags "neovim"` |
+| **Run a Single Role (e.g., Neovim or amir-cli)** | `./bootstrap.sh --tags "neovim"` or `./bootstrap.sh --tags "amir-cli"` |
 
 ### Roles Overview
 
 | Role | Tag | What It Provisions |
 | :--- | :--- | :--- |
-| `core` | `core` | CLI tools (`tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `direnv`, `xclip`, `wl-clipboard`), `mise`, `uv`, `agy`, and `amir-cli`. |
+| `core` | `core` | CLI tools (`tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `direnv`, `xclip`, `wl-clipboard`), `mise`, `uv`, and `agy`. |
 | `zsh` | `zsh` | Zsh, Oh My Zsh, Powerlevel10k, plugins, `eza --icons=auto` aliases, and smart `clip()` (macOS / Wayland / X11 / OSC 52). |
 | `neovim` | `neovim` | Latest stable Neovim with `lazy.nvim`, Treesitter, Telescope, Neo-tree, Git signs, and Mason LSPs (Python, Bash, PowerShell, Docker, YAML, Terraform, Ansible). |
 | `docker` | `docker` | Headless CLI-only Docker Engine on Linux; `docker` + `colima` on macOS. |
 | `fonts` | `fonts` | Lean Nerd Fonts (`JetBrainsMono`, `SymbolsOnly`), monospace Persian (`Vazir Code`), and `Vazirmatn` fallback with terminal auto-configuration. |
 | `gui` | `gui` | WezTerm config, **Open in WezTerm** file manager integration (macOS Finder Quick Action, Thunar, Nautilus, Dolphin), Markdown Quick Look (`QLMarkdown` / `md-preview` + Thunar `Space` / GNOME Sushi), dynamic `xrandr` brightness script, and VS Code DevOps extensions + `uv` Ansible paths. |
+| `amir_cli` | `amir-cli` | Clones and installs [amir-cli](https://github.com/su6i/amir-cli) with system dependencies (`ffmpeg`, `bc`, `qrencode`, `imagemagick`, `librsvg`), `uv` `.venv` sync, `~/.local/bin/amir` symlink, and Zsh completions. |
 | `devops_extra` | `devops_extra` *(opt-in)* | Optional IaC & Kubernetes tooling (`kubectl`, `terraform`, `ansible-lint`). Skipped by default. |
 
 ## Post-Installation

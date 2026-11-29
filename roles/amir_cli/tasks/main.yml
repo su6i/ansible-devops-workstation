@@ -92,7 +92,7 @@
     update: false
 
 - name: Create amir-cli Python virtual environment via uv (Linux CPU)
-  when: ansible_facts['system'] == "Linux" and not (amir_cli_cuda | default(false) | bool)
+  when: ansible_facts['system'] == "Linux"
   ansible.builtin.command:
     cmd: uv venv .venv --allow-existing
     chdir: "{{ user_home }}/amir-cli"
@@ -101,7 +101,7 @@
   changed_when: false
 
 - name: Install full amir-cli dependencies via uv with CPU PyTorch (Linux)
-  when: ansible_facts['system'] == "Linux" and not (amir_cli_cuda | default(false) | bool)
+  when: ansible_facts['system'] == "Linux"
   ansible.builtin.shell:
     cmd: |
       set -o pipefail
@@ -116,8 +116,8 @@
     PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
   changed_when: false
 
-- name: Sync full amir-cli environment via uv lockfile (macOS or Linux CUDA)
-  when: ansible_facts['os_family'] == "Darwin" or (amir_cli_cuda | default(false) | bool)
+- name: Sync amir-cli environment via uv lockfile (macOS)
+  when: ansible_facts['os_family'] == "Darwin"
   ansible.builtin.shell:
     cmd: |
       set -o pipefail

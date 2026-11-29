@@ -91,8 +91,8 @@
     version: main
     update: false
 
-- name: Create amir-cli Python virtual environment via uv (lightweight default)
-  when: not (amir_cli_full | default(false) | bool)
+- name: Create amir-cli Python virtual environment via uv (Linux CPU)
+  when: ansible_facts['system'] == "Linux" and not (amir_cli_cuda | default(false) | bool)
   ansible.builtin.command:
     cmd: uv venv .venv --allow-existing
     chdir: "{{ user_home }}/amir-cli"
@@ -100,15 +100,15 @@
     PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
   changed_when: false
 
-- name: Install amir-cli core Python dependencies via uv (lightweight default)
-  when: not (amir_cli_full | default(false) | bool)
+- name: Install full amir-cli dependencies via uv with CPU PyTorch (Linux)
+  when: ansible_facts['system'] == "Linux" and not (amir_cli_cuda | default(false) | bool)
   ansible.builtin.shell:
     cmd: |
       set -o pipefail
       if (true > /dev/tty) 2>/dev/null; then
-        uv pip install --python .venv/bin/python -r requirements.txt 2>&1 | tee /dev/tty
+        uv pip install --python .venv/bin/python --torch-backend=cpu -r pyproject.toml 2>&1 | tee /dev/tty
       else
-        uv pip install --python .venv/bin/python -r requirements.txt
+        uv pip install --python .venv/bin/python --torch-backend=cpu -r pyproject.toml
       fi
     chdir: "{{ user_home }}/amir-cli"
     executable: /bin/bash
@@ -116,8 +116,8 @@
     PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
   changed_when: false
 
-- name: Sync full amir-cli ML environment via uv (opt-in with -e amir_cli_full=true)
-  when: amir_cli_full | default(false) | bool
+- name: Sync full amir-cli environment via uv lockfile (macOS or Linux CUDA)
+  when: ansible_facts['os_family'] == "Darwin" or (amir_cli_cuda | default(false) | bool)
   ansible.builtin.shell:
     cmd: |
       set -o pipefail

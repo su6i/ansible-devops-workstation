@@ -22,7 +22,7 @@ ansible-devops-workstation/
     │   ├── tasks/main.yml      # Latest stable Neovim binary + config deployment
     │   └── files/init.lua      # lazy.nvim + Mason LSPs + Treesitter + Telescope + Neo-tree
     ├── docker/tasks/main.yml   # Headless Docker Engine (Linux) / Docker + Colima (macOS)
-    ├── fonts/tasks/main.yml    # Lean Nerd Fonts + Vazir Code (monospace Persian) + Vazirmatn + terminal font config
+    ├── fonts/tasks/main.yml    # Lean Nerd Fonts + Vazir Code + Vazirmatn + fontconfig + terminal font config
     ├── gui/
     │   ├── handlers/main.yml   # Handlers (e.g., Restart sushi)
     │   ├── tasks/main.yml      # WezTerm, Open in WezTerm (Finder/Thunar/Nautilus/Dolphin), Markdown preview, VS Code

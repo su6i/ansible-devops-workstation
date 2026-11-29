@@ -60,6 +60,12 @@
         state: present
       failed_when: false
 
+    - name: Ensure fontconfig is installed
+      become: true
+      ansible.builtin.package:
+        name: fontconfig
+        state: present
+
     - name: Refresh font cache
       ansible.builtin.command: fc-cache -f "{{ user_home }}/.local/share/fonts"
       changed_when: false

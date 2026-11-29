@@ -53,7 +53,7 @@ git clone https://github.com/su6i/ansible-devops-workstation.git && cd ansible-d
 | `docker` | `docker` | Headless CLI-only Docker Engine on Linux; `docker` + `colima` on macOS. |
 | `fonts` | `fonts` | Lean Nerd Fonts (`JetBrainsMono`, `SymbolsOnly`), monospace Persian (`Vazir Code`), and `Vazirmatn` fallback with terminal auto-configuration. |
 | `gui` | `gui` | WezTerm config, **Open in WezTerm** file manager integration (macOS Finder Quick Action, Thunar, Nautilus, Dolphin), Markdown Quick Look (`QLMarkdown` / `md-preview` + Thunar `Space` / GNOME Sushi), dynamic `xrandr` brightness script, and VS Code DevOps extensions + `uv` Ansible paths. |
-| `amir_cli` | `amir-cli` | Clones and installs [amir-cli](https://github.com/su6i/amir-cli) with system dependencies (`ffmpeg`, `bc`, `qrencode`, `imagemagick`, `librsvg`), `uv` `.venv` sync, `~/.local/bin/amir` symlink, and Zsh completions. |
+| `amir_cli` | `amir-cli` | Clones and installs [amir-cli](https://github.com/su6i/amir-cli) with system dependencies (`ffmpeg`, `bc`, `qrencode`, `imagemagick`, `librsvg`), lightweight `uv` `.venv` (`requirements.txt`; pass `-e amir_cli_full=true` for full PyTorch/ML sync), `~/.local/bin/amir` symlink, and Zsh completions. |
 | `devops_extra` | `devops_extra` *(opt-in)* | Optional IaC & Kubernetes tooling (`kubectl`, `terraform`, `ansible-lint`). Skipped by default. |
 
 ## Post-Installation

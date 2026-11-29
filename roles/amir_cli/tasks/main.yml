@@ -91,11 +91,37 @@
     version: main
     update: false
 
-- name: Sync amir-cli Python virtual environment via uv
+- name: Create amir-cli Python virtual environment via uv (lightweight default)
+  when: not (amir_cli_full | default(false) | bool)
+  ansible.builtin.command:
+    cmd: uv venv .venv --allow-existing
+    chdir: "{{ user_home }}/amir-cli"
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  changed_when: false
+
+- name: Install amir-cli core Python dependencies via uv (lightweight default)
+  when: not (amir_cli_full | default(false) | bool)
   ansible.builtin.shell:
     cmd: |
       set -o pipefail
-      if [ -w /dev/tty ]; then
+      if (true > /dev/tty) 2>/dev/null; then
+        uv pip install --python .venv/bin/python -r requirements.txt 2>&1 | tee /dev/tty
+      else
+        uv pip install --python .venv/bin/python -r requirements.txt
+      fi
+    chdir: "{{ user_home }}/amir-cli"
+    executable: /bin/bash
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  changed_when: false
+
+- name: Sync full amir-cli ML environment via uv (opt-in with -e amir_cli_full=true)
+  when: amir_cli_full | default(false) | bool
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      if (true > /dev/tty) 2>/dev/null; then
         uv sync --frozen 2>&1 | tee /dev/tty
       else
         uv sync --frozen

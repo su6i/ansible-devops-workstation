@@ -1,0 +1,22 @@
+---
+- name: Ensure amir-cli repository is cloned before full CUDA sync
+  ansible.builtin.git:
+    repo: "https://github.com/su6i/amir-cli.git"
+    dest: "{{ user_home }}/amir-cli"
+    version: main
+    update: false
+
+- name: Sync full amir-cli environment via uv lockfile (includes CUDA on Linux)
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      if (true > /dev/tty) 2>/dev/null; then
+        uv sync --frozen 2>&1 | tee /dev/tty
+      else
+        uv sync --frozen
+      fi
+    chdir: "{{ user_home }}/amir-cli"
+    executable: /bin/bash
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  changed_when: false

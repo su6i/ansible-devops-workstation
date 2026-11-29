@@ -16,7 +16,7 @@ ansible-devops-workstation/
 │   └── ARCHITECTURE.md         # This document
 └── roles/
     ├── core/tasks/main.yml     # Cross-distro CLI tools, uv, mise, herdr, agy
-    ├── amir_cli/tasks/main.yml # Automated amir-cli installation, lightweight uv venv (or full ML via amir_cli_full=true), symlink & completions
+    ├── amir_cli/tasks/main.yml # Automated amir-cli installation, full uv venv (CPU PyTorch on Linux; CUDA via amir_cli_cuda=true), symlink & completions
     ├── zsh/tasks/main.yml      # Oh My Zsh, Powerlevel10k, plugins, eza aliases, smart clip()
     ├── neovim/
     │   ├── tasks/main.yml      # Latest stable Neovim binary + config deployment

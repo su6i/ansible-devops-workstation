@@ -26,7 +26,7 @@
 - name: Install lean Nerd Fonts on Linux
   when: ansible_facts['system'] == "Linux"
   block:
-    - name: Create NerdFonts and VazirCode directories
+    - name: Create NerdFonts, VazirCode, and Vazirmatn directories
       ansible.builtin.file:
         path: "{{ user_home }}/.local/share/fonts/{{ item }}"
         state: directory
@@ -35,6 +35,7 @@
         - NerdFonts/JetBrainsMono
         - NerdFonts/NerdFontsSymbolsOnly
         - VazirCode
+        - Vazirmatn
 
     - name: Download & extract Nerd Fonts
       ansible.builtin.unarchive:
@@ -51,14 +52,12 @@
         remote_src: true
         creates: "{{ user_home }}/.local/share/fonts/VazirCode/Vazir-Code.ttf"
 
-    - name: Install Vazirmatn font (Debian/RHEL/Arch)
-      become: true
-      ansible.builtin.package:
-        name: >-
-          {{ 'fonts-vazirmatn' if ansible_facts['os_family'] == 'Debian'
-          else ('vazirmatn-fonts' if ansible_facts['os_family'] == 'RedHat' else 'ttf-vazirmatn') }}
-        state: present
-      failed_when: false
+    - name: Download & extract Vazirmatn font (all Linux distros)
+      ansible.builtin.unarchive:
+        src: "https://github.com/rastikerdar/vazirmatn/releases/download/v33.003/vazirmatn-v33.003.zip"
+        dest: "{{ user_home }}/.local/share/fonts/Vazirmatn"
+        remote_src: true
+        creates: "{{ user_home }}/.local/share/fonts/Vazirmatn/fonts/ttf/Vazirmatn-Regular.ttf"
 
     - name: Ensure fontconfig is installed
       become: true
@@ -86,6 +85,6 @@
         gsettings set "org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$PROFILE/" font 'JetBrainsMono Nerd Font 11'
       args:
         executable: /bin/bash
-      when: ansible_facts['env']['DISPLAY'] is defined
+      when: ansible_facts['env']['DISPLAY'] is defined or ansible_facts['env']['WAYLAND_DISPLAY'] is defined
       failed_when: false
       changed_when: false

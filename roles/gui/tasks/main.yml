@@ -22,6 +22,68 @@
         - Info.plist
         - document.wflow
 
+- name: Install WezTerm on Debian/Ubuntu
+  become: true
+  when: ansible_facts['os_family'] == "Debian"
+  block:
+    - name: Ensure APT keyrings directory exists for WezTerm
+      ansible.builtin.file:
+        path: /usr/share/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Download WezTerm APT repository GPG key
+      ansible.builtin.get_url:
+        url: https://apt.fury.io/wez/gpg.key
+        dest: /usr/share/keyrings/wezterm-fury.asc
+        mode: "0644"
+
+    - name: Add WezTerm APT repository
+      ansible.builtin.copy:
+        content: "deb [signed-by=/usr/share/keyrings/wezterm-fury.asc] https://apt.fury.io/wez/ * *\n"
+        dest: /etc/apt/sources.list.d/wezterm.list
+        mode: "0644"
+
+    - name: Install WezTerm via APT
+      ansible.builtin.apt:
+        name: wezterm
+        state: present
+        update_cache: true
+
+- name: Install WezTerm on RHEL/AlmaLinux/Fedora
+  become: true
+  when: ansible_facts['os_family'] == "RedHat"
+  block:
+    - name: Check if WezTerm is already installed (RedHat)
+      ansible.builtin.command: which wezterm
+      register: gui_wezterm_redhat_installed
+      failed_when: false
+      changed_when: false
+
+    - name: Enable WezTerm COPR repository and install WezTerm
+      when: gui_wezterm_redhat_installed.rc != 0
+      block:
+        - name: Install dnf-plugins-core for COPR support
+          ansible.builtin.dnf:
+            name: dnf-plugins-core
+            state: present
+
+        - name: Enable wezfurlong/wezterm-nightly COPR repository
+          ansible.builtin.command: dnf copr enable -y wezfurlong/wezterm-nightly
+          changed_when: true
+
+        - name: Install WezTerm via DNF
+          ansible.builtin.dnf:
+            name: wezterm
+            state: present
+
+- name: Install WezTerm on Arch Linux
+  become: true
+  when: ansible_facts['os_family'] == "Archlinux"
+  community.general.pacman:
+    name: wezterm
+    state: present
+
 - name: Configure WezTerm (All OS)
   block:
     - name: Create WezTerm config dir

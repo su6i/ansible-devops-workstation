@@ -20,27 +20,76 @@
     state: present
     update_cache: true
 
-- name: Install amir-cli system dependencies (RHEL/AlmaLinux)
-  become: true
+- name: Install amir-cli system dependencies (RHEL/AlmaLinux/Fedora)
   when: ansible_facts['os_family'] == "RedHat"
   block:
-    - name: Install base amir-cli packages (RHEL/AlmaLinux)
+    - name: Install base amir-cli packages (RHEL/AlmaLinux/Fedora)
+      become: true
       ansible.builtin.dnf:
         name:
           - git
           - curl
           - bc
+          - xz
           - qrencode
           - ImageMagick
           - librsvg2-tools
         state: present
 
-    - name: Install ffmpeg if available in enabled repos (RHEL/AlmaLinux)
+    - name: Install ffmpeg if available in enabled repos (RHEL/AlmaLinux/Fedora)
+      become: true
       ansible.builtin.dnf:
         name: ffmpeg
         state: present
-      register: amir_cli_ffmpeg_install
       failed_when: false
+
+    - name: Check if ffmpeg is available after dnf install (RHEL/AlmaLinux/Fedora)
+      ansible.builtin.command: which ffmpeg
+      environment:
+        PATH: "{{ user_home }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+      register: amir_cli_ffmpeg_after_dnf
+      failed_when: false
+      changed_when: false
+
+    - name: Install ffmpeg-free fallback if available (Fedora)
+      become: true
+      when: amir_cli_ffmpeg_after_dnf.rc != 0
+      ansible.builtin.dnf:
+        name: ffmpeg-free
+        state: present
+      failed_when: false
+
+    - name: Check if ffmpeg is available (RHEL/AlmaLinux/Fedora)
+      ansible.builtin.command: which ffmpeg
+      environment:
+        PATH: "{{ user_home }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+      register: amir_cli_ffmpeg_check
+      failed_when: false
+      changed_when: false
+
+    - name: Install static ffmpeg binary fallback into ~/.local/bin (RHEL/AlmaLinux)
+      when: amir_cli_ffmpeg_check.rc != 0
+      block:
+        - name: Download static ffmpeg archive
+          ansible.builtin.get_url:
+            url: >-
+              https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-{{
+              'arm64' if ansible_facts['architecture'] in ['aarch64', 'arm64'] else 'amd64'
+              }}-static.tar.xz
+            dest: /tmp/ffmpeg-static.tar.xz
+            mode: "0644"
+
+        - name: Extract static ffmpeg and ffprobe to ~/.local/bin
+          ansible.builtin.shell: |
+            set -euo pipefail
+            TMP_DIR="$(mktemp -d)"
+            trap 'rm -rf "$TMP_DIR"' EXIT
+            tar -xJf /tmp/ffmpeg-static.tar.xz -C "$TMP_DIR"
+            install -m 0755 "$TMP_DIR"/ffmpeg-*-static/ffmpeg "{{ user_home }}/.local/bin/ffmpeg"
+            install -m 0755 "$TMP_DIR"/ffmpeg-*-static/ffprobe "{{ user_home }}/.local/bin/ffprobe"
+          args:
+            executable: /bin/bash
+            creates: "{{ user_home }}/.local/bin/ffmpeg"
 
 - name: Install amir-cli system dependencies (Arch)
   become: true
@@ -94,7 +143,7 @@
 - name: Create amir-cli Python virtual environment via uv (Linux CPU)
   when: ansible_facts['system'] == "Linux"
   ansible.builtin.command:
-    cmd: uv venv .venv --allow-existing
+    cmd: uv venv --python 3.12 .venv --allow-existing
     chdir: "{{ user_home }}/amir-cli"
   environment:
     PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
@@ -180,3 +229,16 @@
         src: "{{ user_home }}/amir-cli/completions/_amir"
         dest: "{{ user_home }}/.oh-my-zsh/custom/completions/_amir"
         state: link
+
+    - name: Check if .zshrc exists before configuring fpath
+      ansible.builtin.stat:
+        path: "{{ user_home }}/.zshrc"
+      register: amir_cli_zshrc
+
+    - name: Ensure Oh My Zsh custom completions directory is in fpath
+      when: amir_cli_zshrc.stat.exists
+      ansible.builtin.lineinfile:
+        path: "{{ user_home }}/.zshrc"
+        regexp: '^\s*fpath=\("?\$HOME/\.oh-my-zsh/custom/completions"?'
+        line: 'fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)'
+        insertbefore: '^source \$ZSH/oh-my-zsh\.sh'

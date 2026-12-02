@@ -53,9 +53,7 @@
       - ripgrep
       - fd-find
       - jq
-      - direnv
       - xclip
-      - wl-clipboard
       - gcc
       - gcc-c++
       - make
@@ -152,7 +150,7 @@
 - name: Install modern DevOps CLI tools via mise (Linux)
   when: ansible_facts['system'] == "Linux"
   ansible.builtin.command: >
-    {{ user_home }}/.local/bin/mise use -g eza bat zoxide glow lazygit lazydocker yq
+    {{ user_home }}/.local/bin/mise use -g eza bat zoxide glow lazygit lazydocker yq gh direnv
   changed_when: false
 
 - name: Download herdr installer (Linux)

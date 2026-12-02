@@ -43,11 +43,11 @@ fi
 
 # 4. Install ansible & ansible-lint via uv
 if ! command -v ansible-playbook >/dev/null 2>&1; then
-  uv tool install --with-executables-from ansible-core ansible
+  uv tool install --python 3.12 --with-executables-from ansible-core ansible
 fi
 
 if ! command -v ansible-lint >/dev/null 2>&1; then
-  uv tool install ansible-lint
+  uv tool install --python 3.12 ansible-lint
 fi
 
 # 5. Run Ansible Playbook without asking for password again

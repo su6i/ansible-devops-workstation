@@ -7,19 +7,20 @@ local config = wezterm.config_builder()
 
 -- Cross-platform font fallback (Nerd Font + Monospace Persian Vazir Code + Vazirmatn)
 config.font = wezterm.font_with_fallback({
-  'JetBrainsMono Nerd Font',
-  'Vazir Code',
-  'Vazirmatn',
+  '{{ terminal_font_family }}',
+{% for fallback in terminal_font_fallbacks %}
+  '{{ fallback }}',
+{% endfor %}
 })
-config.font_size = 11.0
+config.font_size = {{ terminal_font_size }}
 
 -- Bidirectional text / RTL support (seamless Persian rendering)
 config.bidi_enabled = true
 config.bidi_direction = 'LeftToRight'
 
 -- Color scheme & appearance
-config.color_scheme = 'Catppuccin Mocha'
-config.window_background_opacity = 0.95
+config.color_scheme = '{{ terminal_color_scheme }}'
+config.window_background_opacity = {{ terminal_background_opacity }}
 config.macos_window_background_blur = 20
 
 -- Window padding
@@ -45,6 +46,6 @@ config.send_composed_key_when_left_alt_is_pressed = true
 config.send_composed_key_when_right_alt_is_pressed = false
 
 -- Cursor style
-config.default_cursor_style = 'BlinkingBar'
+config.default_cursor_style = '{{ terminal_cursor_style }}'
 
 return config

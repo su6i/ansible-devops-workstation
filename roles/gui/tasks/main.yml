@@ -99,9 +99,9 @@
         path: "{{ user_home }}/.config/wezterm"
         state: directory
         mode: "0755"
-    - name: Copy wezterm.lua
-      ansible.builtin.copy:
-        src: wezterm.lua
+    - name: Deploy WezTerm configuration
+      ansible.builtin.template:
+        src: wezterm.lua.j2
         dest: "{{ user_home }}/.config/wezterm/wezterm.lua"
         mode: "0644"
         force: false

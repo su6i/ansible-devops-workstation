@@ -1,0 +1,182 @@
+---
+# ====================================================================
+# Central Workstation Configuration (Override per-machine as needed)
+# ====================================================================
+
+# Python version pinned for uv-managed CLI tools
+uv_python_version: "3.12"
+
+# Terminal & prompt defaults (synced with local WezTerm & Powerlevel10k setup)
+terminal_font_family: "JetBrainsMono Nerd Font"
+terminal_font_fallbacks:
+  - "Vazir Code"
+  - "Vazirmatn"
+terminal_font_size: 11.0
+terminal_color_scheme: "Catppuccin Mocha"
+terminal_background_opacity: 0.95
+terminal_cursor_style: "BlinkingBar"
+
+# Lightweight modern CLI tools installed via mise on Linux (distro-agnostic)
+core_mise_tools:
+  - eza
+  - bat
+  - zoxide
+  - glow
+  - lazygit
+  - lazydocker
+  - yq
+  - gh
+  - direnv
+  - delta
+  - atuin
+  - gitleaks
+
+# Modern debugging & inspection CLIs installed via mise on Linux
+ops_debug_mise_tools:
+  - duf
+  - dust
+  - xh
+  - doggo
+
+# Opt-in DevOps Extra toolgroups (installed on-demand via lazy shims or --tags)
+devops_k8s_mise_tools:
+  - kubectl
+  - k9s
+  - helm
+  - stern
+  - kustomize
+  - kubectx
+  - kubens
+
+devops_iac_mise_tools:
+  - terraform
+  - opentofu
+  - terragrunt
+  - tflint
+  - trivy
+  - sops
+  - age
+
+devops_cloud_mise_tools:
+  - awscli
+  - rclone
+  - mc
+
+devops_db_mise_tools:
+  - usql
+
+devops_db_uv_tools:
+  - pgcli
+  - mycli
+
+# Git & SSH defaults
+git_default_branch: main
+git_pull_rebase: true
+git_enable_ssh_signing: false
+ssh_control_persist: "10m"
+ssh_server_alive_interval: 60
+
+# XiVO Dockerized IP-Telephony defaults (opt-in: --tags xivo-client / xivo-server)
+xivo_client_dir: "{{ user_home }}/.local/share/xivo-client"
+xivo_client_config_dir: "{{ user_home }}/.config/xivo-desktop-assistant"
+xivo_client_image: "workstation/xivo-desktop-assistant:latest"
+# Optional explicit .deb URL (leave empty to auto-discover latest from mirror.xivo.solutions)
+xivo_client_deb_url: ""
+
+xivo_server_dir: "{{ user_home }}/.local/share/xivo-server"
+xivo_server_tag: "2024.10.latest"
+xivo_pbx_host: "127.0.0.1"
+xivo_external_host: "localhost"
+xivo_timezone: "Europe/Paris"
+
+# VM provisioning defaults (opt-in: --tags incus / lima / kvm / vagrant)
+vm_images_dir: "{{ user_home }}/.local/share/vm-images"
+vm_default_cpus: 2
+vm_default_ram_mb: 2048
+vm_default_disk_gb: 20
+
+# Lazy-install registry: heavy tools get lightweight shims that prompt before downloading
+lazy_install_stacks:
+  - tag: amir-cli
+    est_size: "~1.2 GB"
+    needs_sudo: true
+    packages: "ffmpeg, imagemagick, qrencode, yt-dlp, faster-whisper, torch (CPU)"
+    commands:
+      - amir
+  - tag: k8s
+    est_size: "~220 MB"
+    needs_sudo: false
+    packages: "kubectl, k9s, helm, stern, kustomize, kubectx, kubens"
+    commands:
+      - kubectl
+      - k9s
+      - helm
+      - stern
+      - kustomize
+      - kubectx
+      - kubens
+  - tag: iac
+    est_size: "~400 MB"
+    needs_sudo: false
+    packages: "terraform, opentofu, terragrunt, tflint, trivy, sops, age, ansible-lint"
+    commands:
+      - terraform
+      - tofu
+      - terragrunt
+      - tflint
+      - trivy
+      - sops
+      - age
+  - tag: cloud
+    est_size: "~250 MB"
+    needs_sudo: false
+    packages: "awscli, rclone, mc (MinIO client)"
+    commands:
+      - aws
+      - rclone
+      - mc
+  - tag: ops_db
+    est_size: "~120 MB"
+    needs_sudo: false
+    packages: "usql, pgcli, mycli"
+    commands:
+      - usql
+      - pgcli
+      - mycli
+  - tag: xivo-client
+    est_size: "~650 MB"
+    needs_sudo: false
+    packages: "Dockerized XiVO Desktop Assistant (Electron IP-phone client + X11/Audio bridge)"
+    commands:
+      - xivo-client
+  - tag: xivo-server
+    est_size: "~1.8 GB"
+    needs_sudo: false
+    packages: "Dockerized XiVO CC/UC stack (xivoxc/xuc, xucmgt, xivoxc_nginx + xivo-dcomp)"
+    commands:
+      - xivo-dcomp
+  - tag: incus
+    est_size: "~300 MB"
+    needs_sudo: true
+    packages: "Incus daemon & CLI + QEMU KVM backend (system containers & full VMs)"
+    commands:
+      - incus
+  - tag: lima
+    est_size: "~150 MB"
+    needs_sudo: true
+    packages: "Lima (limactl) + QEMU driver (cross-platform Linux/macOS VM manager)"
+    commands:
+      - limactl
+  - tag: kvm
+    est_size: "~500 MB"
+    needs_sudo: true
+    packages: "QEMU/KVM, libvirt, virt-install, virt-manager, cloud-init + vm-create helper"
+    commands:
+      - vm-create
+      - virt-manager
+  - tag: vagrant
+    est_size: "~350 MB"
+    needs_sudo: true
+    packages: "HashiCorp Vagrant + vagrant-libvirt plugin"
+    commands:
+      - vagrant

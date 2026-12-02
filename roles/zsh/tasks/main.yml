@@ -17,6 +17,25 @@
     - { repo: "https://github.com/zsh-users/zsh-autosuggestions", dest: "plugins/zsh-autosuggestions" }
     - { repo: "https://github.com/zsh-users/zsh-syntax-highlighting.git", dest: "plugins/zsh-syntax-highlighting" }
 
+- name: Deploy default Powerlevel10k configuration (~/.p10k.zsh)
+  ansible.builtin.copy:
+    src: p10k.zsh
+    dest: "{{ user_home }}/.p10k.zsh"
+    mode: "0644"
+    force: false
+
+- name: Ensure Oh My Zsh custom completions directory exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.oh-my-zsh/custom/completions"
+    state: directory
+    mode: "0755"
+
+- name: Install Zsh tab completion for workstation & bootstrap.sh tags
+  ansible.builtin.copy:
+    src: _workstation
+    dest: "{{ user_home }}/.oh-my-zsh/custom/completions/_workstation"
+    mode: "0644"
+
 - name: Check if Oh My Zsh is sourced in .zshrc
   ansible.builtin.command: grep -q 'oh-my-zsh\.sh' "{{ user_home }}/.zshrc"
   register: zsh_omz_sourced
@@ -38,6 +57,25 @@
       fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)
       source $ZSH/oh-my-zsh.sh
 
+- name: Check if Powerlevel10k instant prompt is already in .zshrc
+  ansible.builtin.command: grep -q 'p10k-instant-prompt' "{{ user_home }}/.zshrc"
+  register: zsh_p10k_instant_present
+  failed_when: false
+  changed_when: false
+
+- name: Enable Powerlevel10k instant prompt at top of .zshrc
+  when: zsh_p10k_instant_present.rc != 0
+  ansible.builtin.blockinfile:
+    path: "{{ user_home }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED P10K INSTANT PROMPT"
+    insertbefore: BOF
+    create: true
+    mode: "0644"
+    block: |
+      if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+        source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+      fi
+
 - name: Set Powerlevel10k theme in .zshrc
   ansible.builtin.lineinfile:
     path: "{{ user_home }}/.zshrc"
@@ -57,17 +95,23 @@
     line: 'fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)'
     insertbefore: '^source \$ZSH/oh-my-zsh\.sh'
 
-- name: Add ~/.local/bin, mise, zoxide, direnv, aliases & smart clip to .zshrc
+- name: Add ~/.local/bin, mise, zoxide, direnv, atuin, aliases & smart clip to .zshrc
   ansible.builtin.blockinfile:
     path: "{{ user_home }}/.zshrc"
     marker: "# {mark} ANSIBLE MANAGED BLOCK"
     block: |
       export PATH="$HOME/.local/bin:$PATH"
+      export EDITOR="${EDITOR:-nvim}"
+      export VISUAL="${VISUAL:-nvim}"
+      # Do not auto-launch Powerlevel10k wizard; run `p10k configure` manually anytime
+      export POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true
       command -v mise   >/dev/null && eval "$(mise activate zsh)"
       command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
       command -v direnv >/dev/null && eval "$(direnv hook zsh)"
+      command -v atuin  >/dev/null && eval "$(atuin init zsh --disable-up-arrow)"
       command -v eza    >/dev/null && alias ls='eza --icons=auto' && alias ll='eza -la --icons=auto --git'
       command -v bat    >/dev/null && alias cat='bat --paging=never'
+      (( $+functions[compdef] )) && compdef _workstation ./bootstrap.sh bootstrap.sh workstation 2>/dev/null || true
 
       # Smart clipboard: macOS, Wayland, X11, and SSH/Headless (OSC 52)
       clip() {
@@ -83,6 +127,21 @@
           printf '\033]52;c;%s\a' "$(printf '%s' "$data" | base64 | tr -d '\n')"
         fi
       }
+
+- name: Check if ~/.p10k.zsh is sourced in .zshrc
+  ansible.builtin.command: grep -q 'p10k\.zsh' "{{ user_home }}/.zshrc"
+  register: zsh_p10k_sourced
+  failed_when: false
+  changed_when: false
+
+- name: Source ~/.p10k.zsh at bottom of .zshrc
+  when: zsh_p10k_sourced.rc != 0
+  ansible.builtin.blockinfile:
+    path: "{{ user_home }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED P10K CONFIG"
+    block: |
+      # To customize prompt manually, run `p10k configure` or edit ~/.p10k.zsh.
+      [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
 - name: Set Zsh as default shell (Linux)
   become: true

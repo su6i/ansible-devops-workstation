@@ -1,0 +1,74 @@
+#compdef workstation bootstrap.sh ./bootstrap.sh
+
+_workstation_tags() {
+  local -a tags
+  tags=(
+    'all:Run all default workstation roles'
+    'core:Core CLI tools (mise, uv, eza, bat, zoxide, fzf, gh, delta, atuin, gitleaks)'
+    'zsh:Zsh, Oh My Zsh, Powerlevel10k default prompt & instant prompt'
+    'tmux:Tmux DevOps config & TPM plugins (sensible, resurrect, continuum)'
+    'git_ssh:Standard Git defaults (delta, rebase), modular ~/.ssh/config.d & pre-commit'
+    'ops_debug:Network & system diagnostics (mtr, dig, nmap, tcpdump, duf, dust, xh, doggo)'
+    'lazy_install:Lightweight on-demand shims with confirmation for heavy stacks'
+    'neovim:Latest stable Neovim with lazy.nvim, Treesitter & Mason LSPs'
+    'docker:Docker Engine (Linux) or Docker CLI + Colima (macOS)'
+    'fonts:Nerd Fonts, Vazir Code, Vazirmatn & terminal font configuration'
+    'gui:WezTerm, Open in WezTerm, Markdown preview & VS Code DevOps extensions'
+    'amir-cli:[opt-in/lazy] amir-cli (~1.2 GB: ffmpeg, yt-dlp, faster-whisper, CPU torch)'
+    'full:[opt-in] amir-cli full lockfile with NVIDIA CUDA PyTorch (3+ GB)'
+    'devops_extra:[opt-in] All optional DevOps stacks (k8s + iac + cloud + ops_db)'
+    'k8s:[opt-in/lazy] Kubernetes stack (kubectl, k9s, helm, stern, kustomize, kubectx/ns)'
+    'iac:[opt-in/lazy] IaC & Security (terraform, opentofu, terragrunt, tflint, trivy, sops, age)'
+    'cloud:[opt-in/lazy] Cloud & S3/MinIO CLIs (awscli, rclone, mc)'
+    'ops_db:[opt-in/lazy] Database CLI clients (usql, pgcli, mycli)'
+    'xivo:[opt-in] Both XiVO Docker stacks (xivo-client + xivo-server)'
+    'xivo-client:[opt-in/lazy] Dockerized XiVO Desktop Assistant (IP-phone softphone)'
+    'xivo-server:[opt-in/lazy] Dockerized XiVO CC/UC server stack (xivoxc + xivo-dcomp)'
+    'vm:[opt-in] All 4 VM provisioning stacks (incus + lima + kvm + vagrant)'
+    'incus:[opt-in/lazy] Incus KVM VMs & system containers (single-command VMs)'
+    'lima:[opt-in/lazy] Lima (limactl) cross-platform Linux/macOS VM manager'
+    'kvm:[opt-in/lazy] QEMU/KVM + Libvirt + virt-manager + vm-create cloud-init helper'
+    'vagrant:[opt-in/lazy] HashiCorp Vagrant + vagrant-libvirt plugin'
+  )
+
+  # Dynamically discover any extra tags added to local.yml
+  local repo_dir=""
+  if [[ -f ./local.yml ]]; then
+    repo_dir="."
+  elif [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/ansible-devops-workstation/repo_dir" ]]; then
+    repo_dir="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/ansible-devops-workstation/repo_dir")"
+  fi
+
+  if [[ -n "$repo_dir" && -f "$repo_dir/local.yml" ]]; then
+    local discovered t known
+    discovered=($(grep -oE 'tags:[[:space:]]*\[[^]]+\]' "$repo_dir/local.yml" 2>/dev/null | sed -E 's/tags:[[:space:]]*\[//;s/\]//;s/,/ /g'))
+    for t in $discovered; do
+      [[ "$t" == "never" || "$t" == "always" ]] && continue
+      known=0
+      for existing in "${tags[@]}"; do
+        if [[ "${existing%%:*}" == "$t" ]]; then
+          known=1
+          break
+        fi
+      done
+      (( known == 0 )) && tags+=("${t}:Playbook tag from local.yml")
+    done
+  fi
+
+  _values -s , 'workstation tags' "${tags[@]}"
+}
+
+_workstation() {
+  _arguments -s \
+    '(-t --tags)'{-t,--tags}'[Only run plays and tasks tagged with these values (comma-separated)]:tags:_workstation_tags' \
+    '--skip-tags[Skip plays and tasks whose tags match these values (comma-separated)]:tags:_workstation_tags' \
+    '--list-tags[List all available tags in local.yml]' \
+    '--list-tasks[List all tasks that would be executed]' \
+    '(-C --check)'{-C,--check}'[Dry-run mode without making changes]' \
+    '(-D --diff)'{-D,--diff}'[Show differences when changing small files/templates]' \
+    '(-K --ask-become-pass)'{-K,--ask-become-pass}'[Ask for privilege escalation password]' \
+    '(-e --extra-vars)'{-e,--extra-vars}'[Set additional variables as key=value or YAML/JSON]:extra vars:' \
+    '*-v[Verbose mode (-vvv for more, -vvvv for connection debugging)]'
+}
+
+_workstation "$@"

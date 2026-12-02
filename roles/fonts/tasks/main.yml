@@ -73,7 +73,7 @@
       ansible.builtin.lineinfile:
         path: "{{ user_home }}/.config/xfce4/terminal/terminalrc"
         regexp: '^FontName='
-        line: 'FontName=JetBrainsMono Nerd Font 11'
+        line: "FontName={{ terminal_font_family }} {{ terminal_font_size | int }}"
         create: false
       failed_when: false
 
@@ -81,8 +81,9 @@
       ansible.builtin.shell: |
         set -o pipefail
         PROFILE=$(gsettings get org.gnome.Terminal.ProfilesList default | tr -d "'")
-        gsettings set "org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$PROFILE/" use-system-font false
-        gsettings set "org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$PROFILE/" font 'JetBrainsMono Nerd Font 11'
+        PROFILE_PATH="org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$PROFILE/"
+        gsettings set "$PROFILE_PATH" use-system-font false
+        gsettings set "$PROFILE_PATH" font '{{ terminal_font_family }} {{ terminal_font_size | int }}'
       args:
         executable: /bin/bash
       when: ansible_facts['env']['DISPLAY'] is defined or ansible_facts['env']['WAYLAND_DISPLAY'] is defined

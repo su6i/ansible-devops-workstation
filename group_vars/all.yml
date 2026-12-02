@@ -16,6 +16,29 @@ terminal_color_scheme: "Catppuccin Mocha"
 terminal_background_opacity: 0.95
 terminal_cursor_style: "BlinkingBar"
 
+# Zsh / Oh My Zsh plugins (fzf-tab before autosuggestions; history-substring-search after syntax-highlighting)
+zsh_plugins:
+  - git
+  - sudo
+  - docker
+  - docker-compose
+  - systemd
+  - ansible
+  - extract
+  - encode64
+  - colored-man-pages
+  - web-search
+  - copyfile
+  - copybuffer
+  - dirhistory
+  - fzf
+  - fzf-tab
+  - zsh-completions
+  - you-should-use
+  - zsh-autosuggestions
+  - zsh-syntax-highlighting
+  - history-substring-search
+
 # Lightweight modern CLI tools installed via mise on Linux (distro-agnostic)
 core_mise_tools:
   - eza

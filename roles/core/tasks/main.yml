@@ -103,6 +103,7 @@
       - git-delta
       - atuin
       - gitleaks
+      - rclone
       - xclip
       - wl-clipboard
       - base-devel
@@ -136,6 +137,7 @@
       - git-delta
       - atuin
       - gitleaks
+      - rclone
       - herdr
       - mise
       - uv
@@ -172,6 +174,12 @@
   when: ansible_facts['system'] == "Linux"
   ansible.builtin.command: >
     {{ user_home }}/.local/bin/mise use -g {{ core_mise_tools | join(' ') }}
+  changed_when: false
+
+- name: Install static musl Rust CLI tools via mise (Linux — EL8/older glibc safe)
+  when: ansible_facts['system'] == "Linux"
+  ansible.builtin.command:
+    argv: "{{ [user_home ~ '/.local/bin/mise', 'use', '-g'] + core_mise_musl_tools }}"
   changed_when: false
 
 - name: Install Google Drive downloader (gdown) via uv

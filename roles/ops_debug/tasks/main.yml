@@ -73,3 +73,9 @@
   ansible.builtin.command: >
     {{ user_home }}/.local/bin/mise use -g {{ ops_debug_mise_tools | join(' ') }}
   changed_when: false
+
+- name: Install static musl dust via mise (Linux — EL8/older glibc safe)
+  when: ansible_facts['system'] == "Linux"
+  ansible.builtin.command:
+    argv: "{{ [user_home ~ '/.local/bin/mise', 'use', '-g'] + ops_debug_mise_musl_tools }}"
+  changed_when: false

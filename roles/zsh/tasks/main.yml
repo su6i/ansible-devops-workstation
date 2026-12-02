@@ -108,12 +108,12 @@
       export VISUAL="${VISUAL:-nvim}"
       # Do not auto-launch Powerlevel10k wizard; run `p10k configure` manually anytime
       export POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true
-      command -v mise   >/dev/null && eval "$(mise activate zsh)"
-      command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
-      command -v direnv >/dev/null && eval "$(direnv hook zsh)"
-      command -v atuin  >/dev/null && eval "$(atuin init zsh --disable-up-arrow)"
-      command -v eza    >/dev/null && alias ls='eza --icons=auto' && alias ll='eza -la --icons=auto --git'
-      command -v bat    >/dev/null && alias cat='bat --paging=never'
+      if command -v mise   >/dev/null 2>&1 && mise --version   >/dev/null 2>&1; then eval "$(mise activate zsh)"; fi
+      if command -v zoxide >/dev/null 2>&1 && zoxide --version >/dev/null 2>&1; then eval "$(zoxide init zsh)"; fi
+      if command -v direnv >/dev/null 2>&1 && direnv --version >/dev/null 2>&1; then eval "$(direnv hook zsh)"; fi
+      if command -v atuin  >/dev/null 2>&1 && atuin --version  >/dev/null 2>&1; then eval "$(atuin init zsh --disable-up-arrow)"; fi
+      command -v eza    >/dev/null 2>&1 && alias ls='eza --icons=auto' && alias ll='eza -la --icons=auto --git'
+      command -v bat    >/dev/null 2>&1 && alias cat='bat --paging=never'
       (( $+functions[compdef] )) && compdef _workstation ./bootstrap.sh bootstrap.sh workstation 2>/dev/null || true
 
       # Smart clipboard: macOS, Wayland, X11, and SSH/Headless (OSC 52)

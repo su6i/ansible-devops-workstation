@@ -40,6 +40,7 @@ zsh_plugins:
   - history-substring-search
 
 # Lightweight modern CLI tools installed via mise on Linux (distro-agnostic)
+# Note: atuin & delta use static musl builds so they work on older glibc (e.g. AlmaLinux/RHEL 8)
 core_mise_tools:
   - eza
   - bat
@@ -50,16 +51,21 @@ core_mise_tools:
   - yq
   - gh
   - direnv
-  - delta
-  - atuin
   - gitleaks
+  - rclone
+
+core_mise_musl_tools:
+  - "github:atuinsh/atuin[asset_pattern=*{{ ansible_facts['architecture'] }}*musl*.tar.gz]"
+  - "github:dandavison/delta[asset_pattern=*{{ ansible_facts['architecture'] }}*musl*.tar.gz]"
 
 # Modern debugging & inspection CLIs installed via mise on Linux
 ops_debug_mise_tools:
   - duf
-  - dust
   - xh
   - doggo
+
+ops_debug_mise_musl_tools:
+  - "github:bootandy/dust[asset_pattern=*{{ ansible_facts['architecture'] }}*musl*.tar.gz]"
 
 # Opt-in DevOps Extra toolgroups (installed on-demand via lazy shims or --tags)
 devops_k8s_mise_tools:
@@ -82,7 +88,6 @@ devops_iac_mise_tools:
 
 devops_cloud_mise_tools:
   - awscli
-  - rclone
   - mc
 
 devops_db_mise_tools:
@@ -151,12 +156,11 @@ lazy_install_stacks:
       - sops
       - age
   - tag: cloud
-    est_size: "~250 MB"
+    est_size: "~220 MB"
     needs_sudo: false
-    packages: "awscli, rclone, mc (MinIO client)"
+    packages: "awscli, mc (MinIO client)"
     commands:
       - aws
-      - rclone
       - mc
   - tag: ops_db
     est_size: "~120 MB"

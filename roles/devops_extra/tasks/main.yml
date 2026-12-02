@@ -69,14 +69,14 @@
       args:
         creates: "{{ user_home }}/.local/bin/ansible-lint"
 
-- name: Cloud & Object Storage CLIs (awscli, rclone, mc)
+- name: Cloud & Object Storage CLIs (awscli, mc)
   tags: [devops_extra, cloud]
   environment:
     PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
   block:
     - name: Remove lazy-install shims for Cloud tools
       ansible.builtin.shell: |
-        for cmd in aws rclone mc; do
+        for cmd in aws mc; do
           shim="{{ user_home }}/.local/bin/$cmd"
           if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
             rm -f "$shim"

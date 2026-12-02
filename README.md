@@ -57,7 +57,7 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 
 | Role | Tag | What It Provisions |
 | :--- | :--- | :--- |
-| `core` | `core` | Cross-platform CLI tools (`aria2`, `gdown`, `brightness`, `tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `gh`, `direnv`, `delta`, `atuin`, `gitleaks`), `mise`, `uv`, and `agy`. |
+| `core` | `core` | Cross-platform CLI tools (`aria2`, `gdown`, `rclone`, `brightness`, `tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `gh`, `direnv`, `delta`, `atuin`, `gitleaks`), `mise`, `uv`, and `agy`. |
 | `zsh` | `zsh` | Zsh, Oh My Zsh, Powerlevel10k with pre-configured `~/.p10k.zsh` (no forced wizard), instant prompt, Zsh Tab completion for workstation tags, plugins, `atuin`, `eza`/`bat` aliases, and smart `clip()`. |
 | `tmux` | `tmux` | Standard DevOps `~/.tmux.conf` (`Ctrl+b`/`Ctrl+a`, mouse, OSC 52 clipboard, Vim splits, `synchronize-panes`, Catppuccin Mocha bar) + TPM (`tmux-sensible`, `tmux-resurrect`, `tmux-continuum`). |
 | `git_ssh` | `git_ssh` | Non-destructive global Git defaults (`delta` pager, `pull.rebase`, `rerere`, `zdiff3`, optional SSH commit signing), modular `~/.ssh/config.d/*.conf` (`ControlMaster`/`ControlPersist`), and `pre-commit`. |
@@ -69,7 +69,7 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 | `gui` | `gui` | Cross-platform WezTerm installation & templated `wezterm.lua`, **Open in WezTerm** file manager integration, Markdown Quick Look, `xrandr` brightness script, and VS Code DevOps extensions. |
 | `amir_cli` | `amir-cli` *(opt-in/lazy)* | [amir-cli](https://github.com/su6i/amir-cli) (~1.2 GB: `ffmpeg`, `imagemagick`, `yt-dlp`, `faster-whisper`, CPU PyTorch). Triggered automatically with confirmation on first `amir` run. |
 | `amir_cli_full` | `full` *(opt-in)* | Optional full `uv sync --frozen` lockfile sync (3+ GB NVIDIA CUDA PyTorch wheels on Linux). |
-| `devops_extra` | `devops_extra`, `k8s`, `iac`, `cloud`, `ops_db` *(opt-in/lazy)* | Modular DevOps stacks: **Kubernetes** (`kubectl`, `k9s`, `helm`, `stern`, `kustomize`, `kubectx`/`kubens`), **IaC & Security** (`terraform`, `opentofu`, `terragrunt`, `tflint`, `trivy`, `sops`, `age`, `ansible-lint`), **Cloud/S3** (`awscli`, `rclone`, `mc`), and **DB CLIs** (`usql`, `pgcli`, `mycli`). |
+| `devops_extra` | `devops_extra`, `k8s`, `iac`, `cloud`, `ops_db` *(opt-in/lazy)* | Modular DevOps stacks: **Kubernetes** (`kubectl`, `k9s`, `helm`, `stern`, `kustomize`, `kubectx`/`kubens`), **IaC & Security** (`terraform`, `opentofu`, `terragrunt`, `tflint`, `trivy`, `sops`, `age`, `ansible-lint`), **Cloud/S3** (`awscli`, `mc`), and **DB CLIs** (`usql`, `pgcli`, `mycli`). |
 | `xivo` | `xivo`, `xivo-client`, `xivo-server` *(opt-in/lazy)* | Dockerized **XiVO Desktop Assistant** softphone (`xivo-client` with X11 + PulseAudio/PipeWire forwarding) and **XiVO CC/UC Server Stack** (`xivo-dcomp` managing `xivoxc/xuc`, `xucmgt`, `xivoxc_nginx`). |
 | `vm_incus` | `vm`, `incus` *(opt-in/lazy)* | **Incus** (LXD successor) for 1-command KVM VMs & system containers (`incus launch images:almalinux/9 vm1 --vm`). |
 | `vm_lima` | `vm`, `lima` *(opt-in/lazy)* | **Lima** (`limactl`) cross-platform Linux/macOS VM manager with cloud-init templates. |

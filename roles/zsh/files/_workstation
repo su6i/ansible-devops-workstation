@@ -19,7 +19,7 @@ _workstation_tags() {
     'devops_extra:[opt-in] All optional DevOps stacks (k8s + iac + cloud + ops_db)'
     'k8s:[opt-in/lazy] Kubernetes stack (kubectl, k9s, helm, stern, kustomize, kubectx/ns)'
     'iac:[opt-in/lazy] IaC & Security (terraform, opentofu, terragrunt, tflint, trivy, sops, age)'
-    'cloud:[opt-in/lazy] Cloud & S3/MinIO CLIs (awscli, rclone, mc)'
+    'cloud:[opt-in/lazy] Cloud & S3/MinIO CLIs (awscli, mc)'
     'ops_db:[opt-in/lazy] Database CLI clients (usql, pgcli, mycli)'
     'xivo:[opt-in] Both XiVO Docker stacks (xivo-client + xivo-server)'
     'xivo-client:[opt-in/lazy] Dockerized XiVO Desktop Assistant (IP-phone softphone)'

@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+# ====================================================================
+# Cross-Platform Display Brightness Control
+# Supports:
+#   - macOS (brightness CLI / AppleScript brightness keys)
+#   - Linux Wayland, X11 & TTY hardware backlight (brightnessctl / sysfs)
+#   - Linux external monitors via DDC/CI (ddcutil)
+#   - Legacy Linux X11 software gamma fallback (xrandr)
+#   - Headless SSH servers (graceful exit without crashing)
+#
+# Usage:
+#   brightness up [step%]      # Increase brightness (default: 10%)
+#   brightness down [step%]    # Decrease brightness (default: 10%)
+#   brightness set <1-100>     # Set exact brightness percentage
+#   brightness <1-100>         # Shorthand for set
+#   brightness get             # Show current brightness
+#   brightness reset           # Reset brightness to 100%
+# ====================================================================
+set -euo pipefail
+
+STEP_PCT="${2:-10}"
+MIN_PCT=5
+MAX_PCT=100
+
+usage() {
+  cat <<'EOF'
+Usage: brightness <command> [value]
+
+Commands:
+  up [step]       Increase brightness by step% (default: 10)
+  down [step]     Decrease brightness by step% (default: 10)
+  set <1-100>     Set exact brightness percentage
+  <1-100>         Shorthand for 'set <1-100>'
+  get             Print current brightness percentage
+  reset           Reset brightness to 100%
+  -h, --help      Show this help
+EOF
+}
+
+ACTION="${1:-}"
+case "$ACTION" in
+  -h|--help|"")
+    usage
+    exit 0
+    ;;
+  up|down|get|reset)
+    ;;
+  set)
+    TARGET_PCT="${2:-}"
+    if ! [[ "$TARGET_PCT" =~ ^[0-9]+$ ]] || (( TARGET_PCT < 1 || TARGET_PCT > 100 )); then
+      echo "Error: brightness percentage must be an integer between 1 and 100." >&2
+      exit 1
+    fi
+    ;;
+  *)
+    if [[ "$ACTION" =~ ^[0-9]+$ ]] && (( ACTION >= 1 && ACTION <= 100 )); then
+      TARGET_PCT="$ACTION"
+      ACTION="set"
+    else
+      echo "Error: Unknown command '$ACTION'." >&2
+      usage >&2
+      exit 1
+    fi
+    ;;
+esac
+
+# Validate step for up/down
+if [[ "$ACTION" == "up" || "$ACTION" == "down" ]]; then
+  if ! [[ "$STEP_PCT" =~ ^[0-9]+$ ]] || (( STEP_PCT < 1 || STEP_PCT > 100 )); then
+    echo "Error: step must be an integer between 1 and 100." >&2
+    exit 1
+  fi
+fi
+
+# --------------------------------------------------------------------
+# 1. macOS
+# --------------------------------------------------------------------
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  if command -v brightness >/dev/null 2>&1 && [[ "$(command -v brightness)" != "$0" ]]; then
+    BRIGHT_BIN="$(command -v brightness)"
+    cur_float="$("$BRIGHT_BIN" -l 2>/dev/null | awk '/brightness/{print $NF; exit}')"
+    cur_pct="$(awk -v c="${cur_float:-1.0}" 'BEGIN { printf "%d", (c * 100) + 0.5 }')"
+    case "$ACTION" in
+      get)   echo "${cur_pct}%" ;;
+      reset) "$BRIGHT_BIN" 1.0 && echo "Brightness set to 100%" ;;
+      set)
+        val="$(awk -v p="$TARGET_PCT" 'BEGIN { printf "%.2f", p / 100.0 }')"
+        "$BRIGHT_BIN" "$val" && echo "Brightness set to ${TARGET_PCT}%"
+        ;;
+      up)
+        new_pct=$(( cur_pct + STEP_PCT ))
+        (( new_pct > MAX_PCT )) && new_pct=$MAX_PCT
+        val="$(awk -v p="$new_pct" 'BEGIN { printf "%.2f", p / 100.0 }')"
+        "$BRIGHT_BIN" "$val" && echo "Brightness set to ${new_pct}%"
+        ;;
+      down)
+        new_pct=$(( cur_pct - STEP_PCT ))
+        (( new_pct < MIN_PCT )) && new_pct=$MIN_PCT
+        val="$(awk -v p="$new_pct" 'BEGIN { printf "%.2f", p / 100.0 }')"
+        "$BRIGHT_BIN" "$val" && echo "Brightness set to ${new_pct}%"
+        ;;
+    esac
+    exit 0
+  elif command -v osascript >/dev/null 2>&1; then
+    case "$ACTION" in
+      up)
+        osascript -e 'tell application "System Events" to key code 144'
+        ;;
+      down)
+        osascript -e 'tell application "System Events" to key code 145'
+        ;;
+      *)
+        echo "Tip: install 'brightness' via Homebrew (brew install brightness) for exact set/get/reset on macOS." >&2
+        exit 1
+        ;;
+    esac
+    exit 0
+  fi
+  echo "Error: No macOS brightness backend available." >&2
+  exit 1
+fi
+
+# --------------------------------------------------------------------
+# 2. Linux Hardware Backlight via brightnessctl (Wayland, X11 & TTY)
+# --------------------------------------------------------------------
+has_backlight() {
+  compgen -G "/sys/class/backlight/*" >/dev/null 2>&1
+}
+
+if has_backlight && command -v brightnessctl >/dev/null 2>&1; then
+  case "$ACTION" in
+    get)
+      cur="$(brightnessctl get)"
+      max="$(brightnessctl max)"
+      awk -v c="$cur" -v m="$max" 'BEGIN { printf "%d%%\n", (c * 100 / m) + 0.5 }'
+      ;;
+    reset)
+      brightnessctl set 100% >/dev/null && echo "Brightness set to 100% (brightnessctl)"
+      ;;
+    set)
+      brightnessctl set "${TARGET_PCT}%" >/dev/null && echo "Brightness set to ${TARGET_PCT}% (brightnessctl)"
+      ;;
+    up)
+      brightnessctl set "+${STEP_PCT}%" >/dev/null
+      cur="$(brightnessctl get)"; max="$(brightnessctl max)"
+      awk -v c="$cur" -v m="$max" 'BEGIN { printf "Brightness set to %d%% (brightnessctl)\n", (c * 100 / m) + 0.5 }'
+      ;;
+    down)
+      cur="$(brightnessctl get)"; max="$(brightnessctl max)"
+      cur_pct="$(awk -v c="$cur" -v m="$max" 'BEGIN { printf "%d", (c * 100 / m) + 0.5 }')"
+      new_pct=$(( cur_pct - STEP_PCT ))
+      (( new_pct < MIN_PCT )) && new_pct=$MIN_PCT
+      brightnessctl set "${new_pct}%" >/dev/null && echo "Brightness set to ${new_pct}% (brightnessctl)"
+      ;;
+  esac
+  exit 0
+fi
+
+# --------------------------------------------------------------------
+# 3. Linux External Monitors via DDC/CI (ddcutil — Wayland & X11)
+# --------------------------------------------------------------------
+if command -v ddcutil >/dev/null 2>&1 && ddcutil detect --brief 2>/dev/null | grep -q "^Display "; then
+  case "$ACTION" in
+    get)
+      ddcutil getvcp 10 --terse 2>/dev/null | awk '{print $4 "%"}'
+      ;;
+    reset)
+      ddcutil setvcp 10 100 >/dev/null && echo "Brightness set to 100% (ddcutil)"
+      ;;
+    set)
+      ddcutil setvcp 10 "$TARGET_PCT" >/dev/null && echo "Brightness set to ${TARGET_PCT}% (ddcutil)"
+      ;;
+    up)
+      ddcutil setvcp 10 + "$STEP_PCT" >/dev/null && echo "Brightness increased by ${STEP_PCT}% (ddcutil)"
+      ;;
+    down)
+      ddcutil setvcp 10 - "$STEP_PCT" >/dev/null && echo "Brightness decreased by ${STEP_PCT}% (ddcutil)"
+      ;;
+  esac
+  exit 0
+fi
+
+# --------------------------------------------------------------------
+# 4. Legacy Linux X11 Software Fallback (xrandr)
+# --------------------------------------------------------------------
+if [[ -n "${DISPLAY:-}" ]] && command -v xrandr >/dev/null 2>&1; then
+  DISPLAY_NAME="$(xrandr --query 2>/dev/null | awk '/ connected/{print $1; exit}')"
+  if [[ -n "$DISPLAY_NAME" ]]; then
+    cur_float="$(xrandr --verbose 2>/dev/null | awk -v d="$DISPLAY_NAME" '$0 ~ "^" d " connected"{flag=1; next} flag && /Brightness:/{print $2; exit}')"
+    cur_pct="$(awk -v c="${cur_float:-1.0}" 'BEGIN { printf "%d", (c * 100) + 0.5 }')"
+    case "$ACTION" in
+      get)
+        echo "${cur_pct}%"
+        exit 0
+        ;;
+      reset)
+        new_pct=100
+        ;;
+      set)
+        new_pct="$TARGET_PCT"
+        ;;
+      up)
+        new_pct=$(( cur_pct + STEP_PCT ))
+        (( new_pct > MAX_PCT )) && new_pct=$MAX_PCT
+        ;;
+      down)
+        new_pct=$(( cur_pct - STEP_PCT ))
+        (( new_pct < MIN_PCT )) && new_pct=$MIN_PCT
+        ;;
+    esac
+    val="$(awk -v p="$new_pct" 'BEGIN { printf "%.2f", p / 100.0 }')"
+    xrandr --output "$DISPLAY_NAME" --brightness "$val"
+    echo "Brightness set to ${new_pct}% (xrandr: $DISPLAY_NAME)"
+    exit 0
+  fi
+fi
+
+# --------------------------------------------------------------------
+# 5. Headless / SSH / No Controllable Display (graceful exit)
+# --------------------------------------------------------------------
+echo "Info: No controllable display or hardware backlight detected (headless/SSH session or Wayland without backlight/DDC)." >&2
+echo "Tip: On laptops install 'brightnessctl'; on external monitors install 'ddcutil'." >&2
+exit 0

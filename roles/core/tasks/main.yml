@@ -13,6 +13,7 @@
       - curl
       - git
       - wget
+      - aria2
       - unzip
       - tar
       - bc
@@ -52,6 +53,7 @@
       - curl
       - git
       - wget
+      - aria2
       - unzip
       - tar
       - bc
@@ -79,6 +81,7 @@
       - curl
       - git
       - wget
+      - aria2
       - unzip
       - bc
       - zsh
@@ -114,6 +117,7 @@
     name:
       - git
       - wget
+      - aria2
       - tmux
       - btop
       - fzf
@@ -170,6 +174,14 @@
     {{ user_home }}/.local/bin/mise use -g {{ core_mise_tools | join(' ') }}
   changed_when: false
 
+- name: Install Google Drive downloader (gdown) via uv
+  ansible.builtin.command: >
+    uv tool install --python {{ uv_python_version }} gdown
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  args:
+    creates: "{{ user_home }}/.local/bin/gdown"
+
 - name: Download herdr installer (Linux)
   when: ansible_facts['system'] == "Linux"
   ansible.builtin.get_url:
@@ -193,3 +205,31 @@
   ansible.builtin.command: bash /tmp/install-agy.sh
   args:
     creates: "{{ user_home }}/.local/bin/agy"
+
+- name: Install hardware backlight tool (brightnessctl on Linux)
+  become: true
+  when: ansible_facts['system'] == "Linux"
+  ansible.builtin.package:
+    name: brightnessctl
+    state: present
+  failed_when: false
+
+- name: Install display brightness CLI on macOS (Homebrew)
+  when: ansible_facts['os_family'] == "Darwin"
+  community.general.homebrew:
+    name: brightness
+    state: present
+  failed_when: false
+
+- name: Install cross-platform brightness script into ~/.local/bin
+  ansible.builtin.copy:
+    src: brightness
+    dest: "{{ user_home }}/.local/bin/brightness"
+    mode: "0755"
+
+- name: Keep backward-compatible ~/.local/bin/brightness.sh symlink
+  ansible.builtin.file:
+    src: "{{ user_home }}/.local/bin/brightness"
+    dest: "{{ user_home }}/.local/bin/brightness.sh"
+    state: link
+    force: true

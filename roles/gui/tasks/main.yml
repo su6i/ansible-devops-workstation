@@ -121,12 +121,11 @@
         state: present
       failed_when: false
 
-    - name: Install md-preview and fixed brightness.sh
+    - name: Install md-preview script
       ansible.builtin.copy:
-        src: "{{ item }}"
-        dest: "{{ user_home }}/.local/bin/{{ item }}"
+        src: md-preview
+        dest: "{{ user_home }}/.local/bin/md-preview"
         mode: "0755"
-      loop: [md-preview, brightness.sh]
 
     # ---------------------------------------------------------
     # Thunar (XFCE) — Spacebar Quick Preview for Markdown

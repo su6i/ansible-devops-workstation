@@ -57,7 +57,7 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 
 | Role | Tag | What It Provisions |
 | :--- | :--- | :--- |
-| `core` | `core` | Cross-platform CLI tools (`tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `gh`, `direnv`, `delta`, `atuin`, `gitleaks`), `mise`, `uv`, and `agy`. |
+| `core` | `core` | Cross-platform CLI tools (`aria2`, `gdown`, `brightness`, `tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `gh`, `direnv`, `delta`, `atuin`, `gitleaks`), `mise`, `uv`, and `agy`. |
 | `zsh` | `zsh` | Zsh, Oh My Zsh, Powerlevel10k with pre-configured `~/.p10k.zsh` (no forced wizard), instant prompt, Zsh Tab completion for workstation tags, plugins, `atuin`, `eza`/`bat` aliases, and smart `clip()`. |
 | `tmux` | `tmux` | Standard DevOps `~/.tmux.conf` (`Ctrl+b`/`Ctrl+a`, mouse, OSC 52 clipboard, Vim splits, `synchronize-panes`, Catppuccin Mocha bar) + TPM (`tmux-sensible`, `tmux-resurrect`, `tmux-continuum`). |
 | `git_ssh` | `git_ssh` | Non-destructive global Git defaults (`delta` pager, `pull.rebase`, `rerere`, `zdiff3`, optional SSH commit signing), modular `~/.ssh/config.d/*.conf` (`ControlMaster`/`ControlPersist`), and `pre-commit`. |

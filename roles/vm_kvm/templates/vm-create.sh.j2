@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# ====================================================================
+# Quick Cloud-Init KVM VM Creator (Ubuntu 24.04 / AlmaLinux 9 / Debian 12)
+# Usage:
+#   vm-create myvm [--os almalinux9|ubuntu24|debian12] [--cpus 2] [--ram 2048] [--disk 20]
+# ====================================================================
+set -euo pipefail
+
+IMAGES_DIR="{{ vm_images_dir }}"
+VM_NAME="${1:-}"
+if [[ -z "$VM_NAME" || "$VM_NAME" == "-h" || "$VM_NAME" == "--help" ]]; then
+  echo "Usage: vm-create <vm-name> [--os almalinux9|ubuntu24|debian12] [--cpus {{ vm_default_cpus }}] [--ram {{ vm_default_ram_mb }}] [--disk {{ vm_default_disk_gb }}]"
+  exit 0
+fi
+shift
+
+OS_CHOICE="almalinux9"
+CPUS="{{ vm_default_cpus }}"
+RAM_MB="{{ vm_default_ram_mb }}"
+DISK_GB="{{ vm_default_disk_gb }}"
+VM_USER="${USER:-devops}"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --os) OS_CHOICE="$2"; shift 2 ;;
+    --cpus) CPUS="$2"; shift 2 ;;
+    --ram) RAM_MB="$2"; shift 2 ;;
+    --disk) DISK_GB="$2"; shift 2 ;;
+    --user) VM_USER="$2"; shift 2 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+  esac
+done
+
+case "$OS_CHOICE" in
+  almalinux9)
+    IMG_NAME="AlmaLinux-9-GenericCloud-latest.x86_64.qcow2"
+    IMG_URL="https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/${IMG_NAME}"
+    OS_VARIANT="almalinux9"
+    ;;
+  ubuntu24)
+    IMG_NAME="noble-server-cloudimg-amd64.img"
+    IMG_URL="https://cloud-images.ubuntu.com/noble/current/${IMG_NAME}"
+    OS_VARIANT="ubuntu24.04"
+    ;;
+  debian12)
+    IMG_NAME="debian-12-generic-amd64.qcow2"
+    IMG_URL="https://cloud.debian.org/images/cloud/bookworm/latest/${IMG_NAME}"
+    OS_VARIANT="debian12"
+    ;;
+  *)
+    echo "Unsupported --os '$OS_CHOICE'. Choose: almalinux9, ubuntu24, debian12" >&2
+    exit 1
+    ;;
+esac
+
+# Find SSH public key for passwordless login
+SSH_PUB_KEY=""
+for keyfile in "$HOME/.ssh/id_ed25519.pub" "$HOME/.ssh/id_rsa.pub"; do
+  if [[ -f "$keyfile" ]]; then
+    SSH_PUB_KEY="$(cat "$keyfile")"
+    break
+  fi
+done
+if [[ -z "$SSH_PUB_KEY" ]]; then
+  echo "Error: No SSH public key found in ~/.ssh/id_ed25519.pub or ~/.ssh/id_rsa.pub." >&2
+  echo "Generate one first with: ssh-keygen -t ed25519" >&2
+  exit 1
+fi
+
+mkdir -p "$IMAGES_DIR/base" "$IMAGES_DIR/instances/$VM_NAME"
+BASE_IMG="$IMAGES_DIR/base/$IMG_NAME"
+VM_DIR="$IMAGES_DIR/instances/$VM_NAME"
+VM_DISK="$VM_DIR/${VM_NAME}.qcow2"
+SEED_ISO="$VM_DIR/seed.iso"
+
+if [[ ! -f "$BASE_IMG" ]]; then
+  echo "Downloading cloud image ($OS_CHOICE)..."
+  curl -fL --progress-bar "$IMG_URL" -o "$BASE_IMG"
+fi
+
+if [[ -f "$VM_DISK" ]]; then
+  echo "Error: VM disk already exists at $VM_DISK" >&2
+  exit 1
+fi
+
+echo "Creating ${DISK_GB}G overlay disk for '$VM_NAME'..."
+qemu-img create -f qcow2 -F qcow2 -b "$BASE_IMG" "$VM_DISK" "${DISK_GB}G"
+
+cat > "$VM_DIR/meta-data" <<EOF
+instance-id: ${VM_NAME}
+local-hostname: ${VM_NAME}
+EOF
+
+cat > "$VM_DIR/user-data" <<EOF
+#cloud-config
+users:
+  - name: ${VM_USER}
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: users, wheel, sudo
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${SSH_PUB_KEY}
+ssh_pwauth: false
+package_update: false
+EOF
+
+if command -v cloud-localds >/dev/null 2>&1; then
+  cloud-localds "$SEED_ISO" "$VM_DIR/user-data" "$VM_DIR/meta-data"
+elif command -v genisoimage >/dev/null 2>&1; then
+  genisoimage -output "$SEED_ISO" -volid cidata -joliet -rock "$VM_DIR/user-data" "$VM_DIR/meta-data"
+elif command -v mkisofs >/dev/null 2>&1; then
+  mkisofs -output "$SEED_ISO" -volid cidata -joliet -rock "$VM_DIR/user-data" "$VM_DIR/meta-data"
+else
+  echo "Error: cloud-localds, genisoimage, or mkisofs is required." >&2
+  exit 1
+fi
+
+echo "Launching KVM VM '$VM_NAME' (${CPUS} vCPU, ${RAM_MB}MB RAM, ${DISK_GB}GB disk)..."
+virt-install \
+  --name "$VM_NAME" \
+  --memory "$RAM_MB" \
+  --vcpus "$CPUS" \
+  --disk "path=$VM_DISK,format=qcow2,bus=virtio" \
+  --disk "path=$SEED_ISO,device=cdrom" \
+  --os-variant "$OS_VARIANT" \
+  --network network=default,model=virtio \
+  --graphics none \
+  --import \
+  --noautoconsole
+
+echo ""
+echo "VM '$VM_NAME' is booting! Check IP with:"
+echo "  virsh domifaddr $VM_NAME"
+echo "Connect via console with:"
+echo "  virsh console $VM_NAME"

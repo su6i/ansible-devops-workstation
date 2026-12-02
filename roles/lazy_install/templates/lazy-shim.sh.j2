@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# ANSIBLE-WORKSTATION-LAZY-SHIM (tag: {{ item_cmd.tag }})
+exec "$HOME/.local/bin/workstation-lazy" "{{ item_cmd.cmd }}" "$@"

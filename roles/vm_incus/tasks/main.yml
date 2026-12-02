@@ -1,0 +1,104 @@
+---
+- name: Incus VM & System Container Manager
+  tags: [vm, incus]
+  block:
+    - name: Remove lazy-install shim for incus
+      ansible.builtin.shell: |
+        shim="{{ user_home }}/.local/bin/incus"
+        if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+          rm -f "$shim"
+        fi
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install Incus on Debian/Ubuntu (Official Zabbly LTS 6.0 Repo)
+      become: true
+      when: ansible_facts['os_family'] == "Debian"
+      block:
+        - name: Ensure /etc/apt/keyrings exists for Zabbly
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            mode: "0755"
+
+        - name: Download Zabbly APT GPG key
+          ansible.builtin.get_url:
+            url: https://pkgs.zabbly.com/key.asc
+            dest: /etc/apt/keyrings/zabbly.asc
+            mode: "0644"
+
+        - name: Configure Zabbly Incus LTS 6.0 APT source
+          ansible.builtin.copy:
+            content: |
+              Enabled: yes
+              Types: deb
+              URIs: https://pkgs.zabbly.com/incus/lts-6.0
+              Suites: {{ ansible_facts['distribution_release'] }}
+              Components: main
+              Architectures: {{ 'arm64' if ansible_facts['architecture'] in ['aarch64', 'arm64'] else 'amd64' }}
+              Signed-By: /etc/apt/keyrings/zabbly.asc
+            dest: /etc/apt/sources.list.d/zabbly-incus-lts-6.0.sources
+            mode: "0644"
+
+        - name: Install Incus and QEMU VM support via APT
+          ansible.builtin.apt:
+            name:
+              - incus
+              - qemu-system
+            state: present
+            update_cache: true
+
+    - name: Install Incus on RHEL/AlmaLinux/Fedora
+      become: true
+      when: ansible_facts['os_family'] == "RedHat"
+      block:
+        - name: Install dnf-plugins-core for Incus COPR
+          ansible.builtin.dnf:
+            name: dnf-plugins-core
+            state: present
+
+        - name: Enable neelc/incus COPR repository (RHEL/AlmaLinux)
+          when: ansible_facts['distribution'] != "Fedora"
+          ansible.builtin.command: dnf copr enable -y neelc/incus
+          args:
+            creates: /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:neelc:incus.repo
+
+        - name: Install Incus and QEMU KVM via DNF
+          ansible.builtin.dnf:
+            name:
+              - incus
+              - incus-agent
+              - qemu-kvm
+            state: present
+
+    - name: Install Incus on Arch Linux
+      become: true
+      when: ansible_facts['os_family'] == "Archlinux"
+      community.general.pacman:
+        name:
+          - incus
+          - qemu-full
+        state: present
+
+    - name: Install Incus CLI client on macOS
+      when: ansible_facts['os_family'] == "Darwin"
+      community.general.homebrew:
+        name: incus
+        state: present
+
+    - name: Enable Incus socket and grant incus-admin group (Linux)
+      become: true
+      when: ansible_facts['system'] == "Linux"
+      block:
+        - name: Enable and start incus.socket
+          ansible.builtin.systemd:
+            name: incus.socket
+            enabled: true
+            state: started
+
+        - name: Add user to incus-admin group
+          ansible.builtin.user:
+            name: "{{ target_user }}"
+            groups: incus-admin
+            append: true

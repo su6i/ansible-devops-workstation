@@ -1,0 +1,59 @@
+---
+- name: Lima Cross-Platform VM Manager (limactl)
+  tags: [vm, lima]
+  block:
+    - name: Remove lazy-install shim for limactl
+      ansible.builtin.shell: |
+        shim="{{ user_home }}/.local/bin/limactl"
+        if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+          rm -f "$shim"
+        fi
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install Lima on macOS via Homebrew
+      when: ansible_facts['os_family'] == "Darwin"
+      community.general.homebrew:
+        name: lima
+        state: present
+
+    - name: Install QEMU backend for Lima (Debian/Ubuntu)
+      become: true
+      when: ansible_facts['os_family'] == "Debian"
+      ansible.builtin.apt:
+        name:
+          - qemu-system-x86
+          - qemu-utils
+        state: present
+        update_cache: true
+
+    - name: Install QEMU backend for Lima (RHEL/AlmaLinux/Fedora)
+      become: true
+      when: ansible_facts['os_family'] == "RedHat"
+      ansible.builtin.dnf:
+        name:
+          - qemu-kvm
+          - qemu-img
+        state: present
+
+    - name: Install QEMU backend for Lima (Arch Linux)
+      become: true
+      when: ansible_facts['os_family'] == "Archlinux"
+      community.general.pacman:
+        name: qemu-full
+        state: present
+
+    - name: Install Lima (limactl) via mise on Linux
+      when: ansible_facts['system'] == "Linux"
+      ansible.builtin.command: >
+        {{ user_home }}/.local/bin/mise use -g lima
+      changed_when: false
+
+    - name: Add user to kvm group for Lima hardware acceleration (Linux)
+      become: true
+      when: ansible_facts['system'] == "Linux"
+      ansible.builtin.user:
+        name: "{{ target_user }}"
+        groups: kvm
+        append: true

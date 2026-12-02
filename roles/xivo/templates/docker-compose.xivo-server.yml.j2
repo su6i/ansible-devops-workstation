@@ -1,0 +1,55 @@
+# ====================================================================
+# Dockerized XiVO CC / UC Stack (Managed by xivo-dcomp)
+# Official images from https://hub.docker.com/u/xivoxc
+# ====================================================================
+services:
+  xuc:
+    image: xivoxc/xuc:${XIVOCC_TAG}
+    container_name: xivo-xuc
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - XIVO_HOST=${XIVO_HOST}
+      - XUC_PORT=${XUC_HTTP_PORT}
+    ports:
+      - "${XUC_HTTP_PORT}:9000"
+    networks:
+      - xivo_net
+
+  xucmgt:
+    image: xivoxc/xucmgt:${XIVOCC_TAG}
+    container_name: xivo-xucmgt
+    restart: unless-stopped
+    depends_on:
+      - xuc
+    environment:
+      - TZ=${TZ}
+      - XUC_HOST=${EXTERNAL_HOST}
+      - XUC_PORT=${XUC_HTTP_PORT}
+      - XIVO_HOST=${XIVO_HOST}
+    ports:
+      - "${XUCMGT_HTTP_PORT}:9000"
+    networks:
+      - xivo_net
+
+  nginx:
+    image: xivoxc/xivoxc_nginx:${XIVOCC_TAG}
+    container_name: xivo-nginx
+    restart: unless-stopped
+    depends_on:
+      - xuc
+      - xucmgt
+    environment:
+      - TZ=${TZ}
+      - XIVO_HOST=${XIVO_HOST}
+      - XUC_HOST=xuc
+      - XUCMGT_HOST=xucmgt
+    ports:
+      - "${NGINX_HTTP_PORT}:80"
+      - "${NGINX_HTTPS_PORT}:443"
+    networks:
+      - xivo_net
+
+networks:
+  xivo_net:
+    driver: bridge

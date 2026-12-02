@@ -1,0 +1,48 @@
+# ====================================================================
+# Dockerized XiVO Desktop Assistant (Electron IP-Phone Client)
+# Works across AlmaLinux/RHEL, Fedora, Arch, Debian & Ubuntu
+# ====================================================================
+FROM debian:bookworm-slim
+
+ARG XIVO_DEB_URL=""
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libasound2 \
+    libatk-bridge2.0-0 \
+    libatk1.0-0 \
+    libcups2 \
+    libdbus-1-3 \
+    libdrm2 \
+    libgbm1 \
+    libgtk-3-0 \
+    libnotify4 \
+    libnspr4 \
+    libnss3 \
+    libpulse0 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxrandr2 \
+    libxss1 \
+    libxtst6 \
+    xdg-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN set -euo pipefail; \
+    DEB_URL="${XIVO_DEB_URL}"; \
+    if [ -z "$DEB_URL" ]; then \
+      BASE="https://mirror.xivo.solutions/xivo-desktop-assistant"; \
+      MAJOR="$(curl -fsSL "$BASE/" | grep -oE 'href="[0-9]{4}\.[0-9]{2}/"' | sed 's/href="//;s/"//' | sort -V | tail -n 1)"; \
+      SUB="$(curl -fsSL "$BASE/$MAJOR" | grep -oE 'href="[0-9]{4}\.[0-9]{2}[^"]*/"' | sed 's/href="//;s/"//' | sort -V | tail -n 1)"; \
+      DEB_URL="${BASE}/${MAJOR}${SUB}linux/xivo-desktop-assistant-installer.deb"; \
+    fi; \
+    echo "Downloading XiVO Desktop Assistant from: $DEB_URL"; \
+    curl -fsSL "$DEB_URL" -o /tmp/xivo-desktop-assistant.deb; \
+    apt-get update && apt-get install -y /tmp/xivo-desktop-assistant.deb; \
+    rm -f /tmp/xivo-desktop-assistant.deb && rm -rf /var/lib/apt/lists/*
+
+ENTRYPOINT ["xivo-desktop-assistant", "--no-sandbox", "--disable-gpu-sandbox"]

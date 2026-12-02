@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ====================================================================
+# Convenience wrapper for XiVO CC/UC Docker Compose stack
+# Examples:
+#   xivo-dcomp up -d
+#   xivo-dcomp ps
+#   xivo-dcomp logs -f xuc
+#   xivo-dcomp down
+# ====================================================================
+set -euo pipefail
+
+STACK_DIR="{{ xivo_server_dir }}"
+
+if [[ $# -eq 0 ]]; then
+  echo "Usage: xivo-dcomp <docker compose args> (e.g. up -d | ps | logs -f | down)"
+  echo "Config file: $STACK_DIR/.env"
+  exit 0
+fi
+
+exec docker compose \
+  -p xivocc \
+  --env-file "$STACK_DIR/.env" \
+  -f "$STACK_DIR/docker-compose.yml" \
+  "$@"

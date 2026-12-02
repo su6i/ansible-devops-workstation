@@ -1,0 +1,72 @@
+---
+- name: Dockerized XiVO Desktop Assistant (IP-Phone Client)
+  tags: [xivo, xivo-client]
+  block:
+    - name: Ensure XiVO client directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ xivo_client_dir }}"
+        - "{{ xivo_client_config_dir }}"
+        - "{{ user_home }}/.local/bin"
+
+    - name: Deploy Dockerfile for XiVO Desktop Assistant container
+      ansible.builtin.copy:
+        src: Dockerfile.client
+        dest: "{{ xivo_client_dir }}/Dockerfile"
+        mode: "0644"
+
+    - name: Deploy xivo-client launcher script
+      ansible.builtin.template:
+        src: xivo-client.sh.j2
+        dest: "{{ user_home }}/.local/bin/xivo-client"
+        mode: "0755"
+
+    - name: Install desktop entry for XiVO Desktop Assistant (Linux)
+      when: ansible_facts['system'] == "Linux"
+      block:
+        - name: Ensure desktop applications directory exists
+          ansible.builtin.file:
+            path: "{{ user_home }}/.local/share/applications"
+            state: directory
+            mode: "0755"
+
+        - name: Deploy XiVO Desktop Assistant .desktop file
+          ansible.builtin.template:
+            src: xivo-client.desktop.j2
+            dest: "{{ user_home }}/.local/share/applications/xivo-client.desktop"
+            mode: "0644"
+
+- name: Dockerized XiVO CC/UC Server Stack (xivoxc + xivo-dcomp)
+  tags: [xivo, xivo-server]
+  block:
+    - name: Ensure XiVO server stack directory and ~/.local/bin exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ xivo_server_dir }}"
+        - "{{ user_home }}/.local/bin"
+
+    - name: Deploy XiVO server .env configuration (preserves user edits)
+      ansible.builtin.template:
+        src: xivo-server.env.j2
+        dest: "{{ xivo_server_dir }}/.env"
+        mode: "0644"
+        force: false
+
+    - name: Deploy XiVO server docker-compose.yml
+      ansible.builtin.template:
+        src: docker-compose.xivo-server.yml.j2
+        dest: "{{ xivo_server_dir }}/docker-compose.yml"
+        mode: "0644"
+        force: false
+
+    - name: Deploy xivo-dcomp management wrapper
+      ansible.builtin.template:
+        src: xivo-dcomp.sh.j2
+        dest: "{{ user_home }}/.local/bin/xivo-dcomp"
+        mode: "0755"

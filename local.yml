@@ -10,11 +10,20 @@
   roles:
     - { role: core, tags: [core] }
     - { role: zsh, tags: [zsh] }
+    - { role: tmux, tags: [tmux] }
+    - { role: git_ssh, tags: [git_ssh] }
+    - { role: ops_debug, tags: [ops_debug] }
     - { role: neovim, tags: [neovim] }
     - { role: docker, tags: [docker] }
     - { role: fonts, tags: [fonts] }
     - { role: gui, tags: [gui] }
-    - { role: amir_cli, tags: [amir-cli, amir_cli] }
-    # Opt-in roles (not executed by default; run with --tags devops_extra or --tags full)
+    - { role: lazy_install, tags: [lazy_install] }
+    # Opt-in heavy roles (skipped by default; installed on-demand via lazy shims or --tags)
+    - { role: amir_cli, tags: [amir-cli, amir_cli, never] }
     - { role: amir_cli_full, tags: [full, never] }
-    - { role: devops_extra, tags: [devops_extra, never] }
+    - { role: devops_extra, tags: [never] }
+    - { role: xivo, tags: [never] }
+    - { role: vm_incus, tags: [never] }
+    - { role: vm_lima, tags: [never] }
+    - { role: vm_kvm, tags: [never] }
+    - { role: vm_vagrant, tags: [never] }

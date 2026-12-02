@@ -1,0 +1,85 @@
+---
+- name: Ensure workstation config and ~/.local/bin directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ user_home }}/.local/bin"
+    - "{{ user_home }}/.config/ansible-devops-workstation"
+
+- name: Record workstation repository path for global CLI & lazy installer
+  ansible.builtin.copy:
+    content: "{{ playbook_dir }}\n"
+    dest: "{{ user_home }}/.config/ansible-devops-workstation/repo_dir"
+    mode: "0644"
+
+- name: Deploy lazy-install stack registry
+  ansible.builtin.template:
+    src: lazy-registry.conf.j2
+    dest: "{{ user_home }}/.config/ansible-devops-workstation/lazy-registry.conf"
+    mode: "0644"
+
+- name: Install workstation CLI wrapper and lazy-install dispatcher
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ user_home }}/.local/bin/{{ item }}"
+    mode: "0755"
+  loop:
+    - workstation
+    - workstation-lazy
+
+- name: Build flattened list of lazy-install command shims
+  ansible.builtin.set_fact:
+    lazy_install_commands: >-
+      {{
+        lazy_install_commands | default([]) +
+        (item.commands | map('community.general.dict_kv', 'cmd') | map('combine', {'tag': item.tag}) | list)
+      }}
+  loop: "{{ lazy_install_stacks }}"
+
+- name: Check whether each lazy-install command is already installed on the system
+  ansible.builtin.shell: |
+    set -euo pipefail
+    export PATH="{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+    if command -v mise >/dev/null 2>&1; then
+      eval "$(mise activate bash 2>/dev/null || true)"
+    fi
+    for candidate in $(which -a "{{ item.cmd }}" 2>/dev/null || true); do
+      if [ -x "$candidate" ] && ! grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$candidate" 2>/dev/null; then
+        exit 0
+      fi
+    done
+    exit 1
+  args:
+    executable: /bin/bash
+  loop: "{{ lazy_install_commands }}"
+  register: lazy_install_existing
+  failed_when: false
+  changed_when: false
+
+- name: Install lightweight lazy-install shims for not-yet-installed heavy commands
+  when: item.rc != 0
+  ansible.builtin.template:
+    src: lazy-shim.sh.j2
+    dest: "{{ user_home }}/.local/bin/{{ item.item.cmd }}"
+    mode: "0755"
+  loop: "{{ lazy_install_existing.results }}"
+  vars:
+    item_cmd: "{{ item.item }}"
+  loop_control:
+    label: "{{ item.item.cmd }} -> --tags {{ item.item.tag }}"
+
+- name: Remove stale lazy-install shims where real binaries are already installed
+  when: item.rc == 0
+  ansible.builtin.shell: |
+    shim="{{ user_home }}/.local/bin/{{ item.item.cmd }}"
+    if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+      rm -f "$shim"
+    fi
+  args:
+    executable: /bin/bash
+  loop: "{{ lazy_install_existing.results }}"
+  loop_control:
+    label: "{{ item.item.cmd }}"
+  changed_when: false

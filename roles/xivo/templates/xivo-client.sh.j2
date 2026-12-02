@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# ====================================================================
+# Launcher for Dockerized XiVO Desktop Assistant (IP-Phone Softphone)
+# Usage:
+#   xivo-client                 # Build image on first run & launch GUI
+#   xivo-client --rebuild       # Rebuild Docker image (respects XIVO_DEB_URL)
+# ====================================================================
+set -euo pipefail
+
+APP_DIR="{{ xivo_client_dir }}"
+CFG_DIR="{{ xivo_client_config_dir }}"
+IMAGE="{{ xivo_client_image }}"
+DEB_URL="${XIVO_DEB_URL:-{{ xivo_client_deb_url }}}"
+
+mkdir -p "$CFG_DIR"
+
+build_image() {
+  echo "Building Dockerized XiVO Desktop Assistant image ($IMAGE)..."
+  docker build \
+    --build-arg "XIVO_DEB_URL=$DEB_URL" \
+    -t "$IMAGE" \
+    -f "$APP_DIR/Dockerfile" \
+    "$APP_DIR"
+}
+
+if [[ "${1:-}" == "--rebuild" ]]; then
+  shift
+  build_image
+elif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  build_image
+fi
+
+# Allow local Docker container to connect to host X11 display
+if command -v xhost >/dev/null 2>&1 && [[ -n "${DISPLAY:-}" ]]; then
+  xhost +local:docker >/dev/null 2>&1 || true
+fi
+
+DOCKER_ARGS=(
+  --rm
+  --name "xivo-desktop-assistant"
+  --net=host
+  --shm-size=512m
+  -e "DISPLAY=${DISPLAY:-:0}"
+  -v /tmp/.X11-unix:/tmp/.X11-unix:rw
+  -v "$CFG_DIR:/root/.config/xivo-desktop-assistant"
+)
+
+# Forward PulseAudio / PipeWire socket and ALSA sound devices for VoIP calls
+if [[ -n "${XDG_RUNTIME_DIR:-}" ]] && [[ -S "$XDG_RUNTIME_DIR/pulse/native" ]]; then
+  DOCKER_ARGS+=(
+    -e "PULSE_SERVER=unix:/run/user/pulse/native"
+    -v "$XDG_RUNTIME_DIR/pulse/native:/run/user/pulse/native"
+  )
+fi
+if [[ -d /dev/snd ]]; then
+  DOCKER_ARGS+=(--device /dev/snd)
+fi
+
+exec docker run "${DOCKER_ARGS[@]}" "$IMAGE" "$@"

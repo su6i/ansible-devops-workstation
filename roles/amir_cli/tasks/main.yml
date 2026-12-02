@@ -186,6 +186,7 @@
     src: "{{ user_home }}/amir-cli/amir"
     dest: "{{ user_home }}/.local/bin/amir"
     state: link
+    force: true
 
 - name: Ensure ~/.amir-cli config directory exists
   ansible.builtin.file:

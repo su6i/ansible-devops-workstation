@@ -1,0 +1,7 @@
+# Managed by Ansible DevOps Workstation
+# Format: command|ansible_tag|est_size|needs_sudo|packages_description
+{% for stack in lazy_install_stacks %}
+{% for cmd in stack.commands %}
+{{ cmd }}|{{ stack.tag }}|{{ stack.est_size }}|{{ 'yes' if stack.needs_sudo else 'no' }}|{{ stack.packages }}
+{% endfor %}
+{% endfor %}

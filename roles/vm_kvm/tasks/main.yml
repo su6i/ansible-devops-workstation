@@ -1,0 +1,91 @@
+---
+- name: KVM/QEMU + Libvirt + virt-manager + Cloud-Init VM Helper
+  tags: [vm, kvm]
+  when: ansible_facts['system'] == "Linux"
+  block:
+    - name: Remove lazy-install shims for KVM tools
+      ansible.builtin.shell: |
+        for cmd in vm-create virt-manager; do
+          shim="{{ user_home }}/.local/bin/$cmd"
+          if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+            rm -f "$shim"
+          fi
+        done
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install KVM/Libvirt/virt-manager packages (Debian/Ubuntu)
+      become: true
+      when: ansible_facts['os_family'] == "Debian"
+      ansible.builtin.apt:
+        name:
+          - qemu-kvm
+          - libvirt-daemon-system
+          - libvirt-clients
+          - virtinst
+          - virt-manager
+          - cloud-image-utils
+          - ovmf
+          - bridge-utils
+        state: present
+        update_cache: true
+
+    - name: Install KVM/Libvirt/virt-manager packages (RHEL/AlmaLinux/Fedora)
+      become: true
+      when: ansible_facts['os_family'] == "RedHat"
+      ansible.builtin.dnf:
+        name:
+          - qemu-kvm
+          - qemu-img
+          - libvirt
+          - virt-install
+          - virt-manager
+          - genisoimage
+          - edk2-ovmf
+        state: present
+
+    - name: Install KVM/Libvirt/virt-manager packages (Arch Linux)
+      become: true
+      when: ansible_facts['os_family'] == "Archlinux"
+      community.general.pacman:
+        name:
+          - qemu-full
+          - libvirt
+          - virt-install
+          - virt-manager
+          - cdrtools
+          - edk2-ovmf
+          - dnsmasq
+        state: present
+
+    - name: Enable and start libvirtd service
+      become: true
+      ansible.builtin.systemd:
+        name: libvirtd
+        enabled: true
+        state: started
+
+    - name: Add user to libvirt and kvm groups
+      become: true
+      ansible.builtin.user:
+        name: "{{ target_user }}"
+        groups:
+          - libvirt
+          - kvm
+        append: true
+
+    - name: Ensure VM images directory and ~/.local/bin exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ vm_images_dir }}"
+        - "{{ user_home }}/.local/bin"
+
+    - name: Deploy vm-create cloud-init helper script
+      ansible.builtin.template:
+        src: vm-create.sh.j2
+        dest: "{{ user_home }}/.local/bin/vm-create"
+        mode: "0755"

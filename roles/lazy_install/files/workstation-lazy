@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# ====================================================================
+# On-Demand Lazy Installer Dispatcher (prompts user before downloading)
+# ====================================================================
+set -euo pipefail
+
+CMD_NAME="${1:?Missing command name}"
+shift || true
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ansible-devops-workstation"
+REGISTRY="$CONFIG_DIR/lazy-registry.conf"
+REPO_FILE="$CONFIG_DIR/repo_dir"
+SHIM_MARKER="ANSIBLE-WORKSTATION-LAZY-SHIM"
+
+if [[ ! -f "$REGISTRY" ]] || [[ ! -f "$REPO_FILE" ]]; then
+  echo "Error: Lazy-install metadata missing under $CONFIG_DIR." >&2
+  exit 1
+fi
+
+REPO_DIR="$(cat "$REPO_FILE")"
+
+# Look up stack metadata for the invoked command
+ENTRY="$(awk -F'|' -v cmd="$CMD_NAME" '$1 == cmd { print; exit }' "$REGISTRY")"
+if [[ -z "$ENTRY" ]]; then
+  echo "Error: No lazy-install stack registered for '$CMD_NAME'." >&2
+  exit 1
+fi
+
+IFS='|' read -r _ TAG EST_SIZE NEEDS_SUDO PACKAGES <<< "$ENTRY"
+
+# Helper to find the real (non-shim) executable on PATH
+find_real_bin() {
+  local name="$1"
+  local candidate
+  while IFS= read -r candidate; do
+    [[ -n "$candidate" ]] || continue
+    if [[ -x "$candidate" ]] && ! grep -q "$SHIM_MARKER" "$candidate" 2>/dev/null; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done < <(which -a "$name" 2>/dev/null || true)
+  return 1
+}
+
+# Activate mise shims if available and check if the real binary is already installed
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate bash 2>/dev/null || true)"
+fi
+
+if REAL_BIN="$(find_real_bin "$CMD_NAME")"; then
+  exec "$REAL_BIN" "$@"
+fi
+
+# Require interactive TTY for confirmation unless WORKSTATION_AUTO_INSTALL=1
+echo ""
+echo "===================================================================="
+echo "  [Lazy Install] '$CMD_NAME' is not installed yet."
+echo "--------------------------------------------------------------------"
+echo "  Ansible tag : --tags $TAG"
+echo "  Packages    : $PACKAGES"
+echo "  Est. download: $EST_SIZE"
+echo "===================================================================="
+
+if [[ "${WORKSTATION_AUTO_INSTALL:-0}" != "1" ]]; then
+  if [[ ! -t 0 ]]; then
+    echo "Aborted: non-interactive shell. Run 'workstation --tags $TAG' to install." >&2
+    exit 1
+  fi
+  read -r -p "Install stack '$TAG' now and run '$CMD_NAME $*'? [y/N] " REPLY
+  case "$REPLY" in
+    [yY]|[yY][eE][sS]) ;;
+    *)
+      echo "Installation cancelled. Nothing was downloaded."
+      exit 130
+      ;;
+  esac
+fi
+
+# Remove all lazy shims belonging to this stack before running Ansible
+while IFS='|' read -r shim_cmd shim_tag _ _ _; do
+  [[ "$shim_tag" == "$TAG" ]] || continue
+  shim_path="$HOME/.local/bin/$shim_cmd"
+  if [[ -f "$shim_path" ]] && grep -q "$SHIM_MARKER" "$shim_path" 2>/dev/null; then
+    rm -f "$shim_path"
+  fi
+done < "$REGISTRY"
+
+# Run the Ansible role for this stack (skip sudo prompt if stack doesn't need root)
+cd "$REPO_DIR"
+if [[ "$NEEDS_SUDO" == "yes" ]] && [[ "$(uname -s)" != "Darwin" ]]; then
+  ./bootstrap.sh --tags "$TAG"
+else
+  ansible-playbook -i "localhost," -c local local.yml --tags "$TAG"
+fi
+
+# Refresh PATH / mise shims and execute the requested command
+hash -r
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate bash 2>/dev/null || true)"
+fi
+
+if REAL_BIN="$(find_real_bin "$CMD_NAME")"; then
+  exec "$REAL_BIN" "$@"
+fi
+
+echo ""
+echo "Stack '$TAG' installed successfully."
+echo "If '$CMD_NAME' requires a new group membership (e.g. docker/libvirt/incus-admin), restart your shell or run 'exec zsh'."
+exit 0

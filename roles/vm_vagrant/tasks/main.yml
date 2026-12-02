@@ -1,0 +1,102 @@
+---
+- name: HashiCorp Vagrant + Libvirt Provider
+  tags: [vm, vagrant]
+  block:
+    - name: Remove lazy-install shim for vagrant
+      ansible.builtin.shell: |
+        shim="{{ user_home }}/.local/bin/vagrant"
+        if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+          rm -f "$shim"
+        fi
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install Vagrant on Debian/Ubuntu (Official HashiCorp APT Repo)
+      become: true
+      when: ansible_facts['os_family'] == "Debian"
+      block:
+        - name: Ensure /usr/share/keyrings exists for HashiCorp
+          ansible.builtin.file:
+            path: /usr/share/keyrings
+            state: directory
+            mode: "0755"
+
+        - name: Download HashiCorp APT GPG key
+          ansible.builtin.get_url:
+            url: https://apt.releases.hashicorp.com/gpg
+            dest: /usr/share/keyrings/hashicorp-archive-keyring.asc
+            mode: "0644"
+
+        - name: Add HashiCorp APT repository
+          ansible.builtin.copy:
+            content: |
+              Enabled: yes
+              Types: deb
+              URIs: https://apt.releases.hashicorp.com
+              Suites: {{ ansible_facts['distribution_release'] }}
+              Components: main
+              Signed-By: /usr/share/keyrings/hashicorp-archive-keyring.asc
+            dest: /etc/apt/sources.list.d/hashicorp.sources
+            mode: "0644"
+
+        - name: Install Vagrant and libvirt plugin build deps via APT
+          ansible.builtin.apt:
+            name:
+              - vagrant
+              - libvirt-dev
+              - ruby-dev
+              - build-essential
+            state: present
+            update_cache: true
+
+    - name: Install Vagrant on RHEL/AlmaLinux/Fedora (Official HashiCorp DNF Repo)
+      become: true
+      when: ansible_facts['os_family'] == "RedHat"
+      block:
+        - name: Download HashiCorp DNF repository definition
+          ansible.builtin.get_url:
+            url: >-
+              https://rpm.releases.hashicorp.com/{{
+              'fedora' if ansible_facts['distribution'] == 'Fedora' else 'RHEL'
+              }}/hashicorp.repo
+            dest: /etc/yum.repos.d/hashicorp.repo
+            mode: "0644"
+
+        - name: Install Vagrant and libvirt plugin build deps via DNF
+          ansible.builtin.dnf:
+            name:
+              - vagrant
+              - libvirt-devel
+              - gcc
+              - make
+            state: present
+
+    - name: Install Vagrant on Arch Linux
+      become: true
+      when: ansible_facts['os_family'] == "Archlinux"
+      community.general.pacman:
+        name:
+          - vagrant
+          - libvirt
+        state: present
+
+    - name: Install Vagrant on macOS via Homebrew Cask
+      when: ansible_facts['os_family'] == "Darwin"
+      community.general.homebrew_cask:
+        name: vagrant
+        state: present
+
+    - name: Check if vagrant-libvirt plugin is installed (Linux)
+      when: ansible_facts['system'] == "Linux"
+      ansible.builtin.command: vagrant plugin list
+      register: vm_vagrant_plugins
+      changed_when: false
+      failed_when: false
+
+    - name: Install vagrant-libvirt plugin (Linux)
+      when:
+        - ansible_facts['system'] == "Linux"
+        - "'vagrant-libvirt' not in (vm_vagrant_plugins.stdout | default(''))"
+      ansible.builtin.command: vagrant plugin install vagrant-libvirt
+      changed_when: true

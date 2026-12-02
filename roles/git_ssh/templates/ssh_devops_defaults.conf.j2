@@ -1,0 +1,12 @@
+# ====================================================================
+# Managed by Ansible DevOps Workstation (edit freely; force: false)
+# ====================================================================
+
+Host *
+    ServerAliveInterval {{ ssh_server_alive_interval }}
+    ServerAliveCountMax 3
+    ControlMaster auto
+    ControlPath ~/.ssh/sockets/%r@%h-%p
+    ControlPersist {{ ssh_control_persist }}
+    AddKeysToAgent yes
+    Compression yes

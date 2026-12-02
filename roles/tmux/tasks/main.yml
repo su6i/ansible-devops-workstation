@@ -1,0 +1,26 @@
+---
+- name: Ensure tmux plugins directory exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.tmux/plugins"
+    state: directory
+    mode: "0755"
+
+- name: Clone TPM and core tmux plugins  # noqa: latest[git]
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ user_home }}/.tmux/plugins/{{ item.dest }}"
+    version: HEAD
+    depth: 1
+    update: false
+  loop:
+    - { repo: "https://github.com/tmux-plugins/tpm.git", dest: "tpm" }
+    - { repo: "https://github.com/tmux-plugins/tmux-sensible.git", dest: "tmux-sensible" }
+    - { repo: "https://github.com/tmux-plugins/tmux-resurrect.git", dest: "tmux-resurrect" }
+    - { repo: "https://github.com/tmux-plugins/tmux-continuum.git", dest: "tmux-continuum" }
+
+- name: Deploy default ~/.tmux.conf
+  ansible.builtin.copy:
+    src: tmux.conf
+    dest: "{{ user_home }}/.tmux.conf"
+    mode: "0644"
+    force: false

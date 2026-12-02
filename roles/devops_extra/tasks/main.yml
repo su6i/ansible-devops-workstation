@@ -1,6 +1,121 @@
 ---
-- name: Install kubectl, terraform, ansible-lint via mise
-  ansible.builtin.shell: |
-    "{{ user_home }}/.local/bin/mise" use -g kubectl terraform
-    "{{ user_home }}/.local/bin/uv" tool install ansible-lint
-  changed_when: false
+- name: Kubernetes tooling (kubectl, k9s, helm, stern, kustomize, kubectx/kubens)
+  tags: [devops_extra, k8s]
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  block:
+    - name: Remove lazy-install shims for Kubernetes tools
+      ansible.builtin.shell: |
+        for cmd in kubectl k9s helm stern kustomize kubectx kubens; do
+          shim="{{ user_home }}/.local/bin/$cmd"
+          if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+            rm -f "$shim"
+          fi
+        done
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install Kubernetes CLI tools via mise
+      ansible.builtin.command: >
+        mise use -g {{ devops_k8s_mise_tools | join(' ') }}
+      changed_when: false
+
+    - name: Ensure Oh My Zsh custom completions directory exists for Kubernetes tools
+      ansible.builtin.file:
+        path: "{{ user_home }}/.oh-my-zsh/custom/completions"
+        state: directory
+        mode: "0755"
+
+    - name: Generate Zsh completions for kubectl and helm
+      ansible.builtin.shell: |
+        set -euo pipefail
+        eval "$(mise activate bash)"
+        if command -v kubectl >/dev/null 2>&1; then
+          kubectl completion zsh > "{{ user_home }}/.oh-my-zsh/custom/completions/_kubectl"
+        fi
+        if command -v helm >/dev/null 2>&1; then
+          helm completion zsh > "{{ user_home }}/.oh-my-zsh/custom/completions/_helm"
+        fi
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+- name: IaC & Security tooling (terraform, opentofu, terragrunt, tflint, trivy, sops, age, ansible-lint)
+  tags: [devops_extra, iac]
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  block:
+    - name: Remove lazy-install shims for IaC tools
+      ansible.builtin.shell: |
+        for cmd in terraform tofu terragrunt tflint trivy sops age; do
+          shim="{{ user_home }}/.local/bin/$cmd"
+          if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+            rm -f "$shim"
+          fi
+        done
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install IaC & security CLI tools via mise
+      ansible.builtin.command: >
+        mise use -g {{ devops_iac_mise_tools | join(' ') }}
+      changed_when: false
+
+    - name: Ensure ansible-lint is installed via uv
+      ansible.builtin.command: >
+        uv tool install --python {{ uv_python_version }} ansible-lint
+      args:
+        creates: "{{ user_home }}/.local/bin/ansible-lint"
+
+- name: Cloud & Object Storage CLIs (awscli, rclone, mc)
+  tags: [devops_extra, cloud]
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  block:
+    - name: Remove lazy-install shims for Cloud tools
+      ansible.builtin.shell: |
+        for cmd in aws rclone mc; do
+          shim="{{ user_home }}/.local/bin/$cmd"
+          if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+            rm -f "$shim"
+          fi
+        done
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install Cloud & S3/MinIO CLI tools via mise
+      ansible.builtin.command: >
+        mise use -g {{ devops_cloud_mise_tools | join(' ') }}
+      changed_when: false
+
+- name: Database CLI clients (usql, pgcli, mycli)
+  tags: [devops_extra, ops_db]
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  block:
+    - name: Remove lazy-install shims for Database CLI tools
+      ansible.builtin.shell: |
+        for cmd in usql pgcli mycli; do
+          shim="{{ user_home }}/.local/bin/$cmd"
+          if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+            rm -f "$shim"
+          fi
+        done
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install usql via mise
+      ansible.builtin.command: >
+        mise use -g {{ devops_db_mise_tools | join(' ') }}
+      changed_when: false
+
+    - name: Install Python DB clients (pgcli, mycli) via uv
+      ansible.builtin.command: >
+        uv tool install --python {{ uv_python_version }} {{ item }}
+      args:
+        creates: "{{ user_home }}/.local/bin/{{ item }}"
+      loop: "{{ devops_db_uv_tools }}"

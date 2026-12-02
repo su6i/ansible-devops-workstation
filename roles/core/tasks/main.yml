@@ -35,6 +35,15 @@
     state: present
     update_cache: true
 
+- name: Ensure EPEL repository is enabled (RHEL/AlmaLinux)
+  become: true
+  when:
+    - ansible_facts['os_family'] == "RedHat"
+    - ansible_facts['distribution'] != "Fedora"
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+
 - name: Install core packages (RHEL/AlmaLinux)
   become: true
   when: ansible_facts['os_family'] == "RedHat"
@@ -87,6 +96,10 @@
       - glow
       - lazygit
       - lazydocker
+      - github-cli
+      - git-delta
+      - atuin
+      - gitleaks
       - xclip
       - wl-clipboard
       - base-devel
@@ -115,6 +128,10 @@
       - glow
       - lazygit
       - lazydocker
+      - gh
+      - git-delta
+      - atuin
+      - gitleaks
       - herdr
       - mise
       - uv
@@ -150,7 +167,7 @@
 - name: Install modern DevOps CLI tools via mise (Linux)
   when: ansible_facts['system'] == "Linux"
   ansible.builtin.command: >
-    {{ user_home }}/.local/bin/mise use -g eza bat zoxide glow lazygit lazydocker yq gh direnv
+    {{ user_home }}/.local/bin/mise use -g {{ core_mise_tools | join(' ') }}
   changed_when: false
 
 - name: Download herdr installer (Linux)

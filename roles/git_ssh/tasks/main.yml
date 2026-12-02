@@ -1,0 +1,63 @@
+---
+- name: Apply standard DevOps Git settings (preserves user.name and user.email)
+  community.general.git_config:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    scope: global
+  loop:
+    - { name: "init.defaultBranch", value: "{{ git_default_branch }}" }
+    - { name: "pull.rebase", value: "{{ git_pull_rebase | lower }}" }
+    - { name: "fetch.prune", value: "true" }
+    - { name: "rerere.enabled", value: "true" }
+    - { name: "diff.colorMoved", value: "default" }
+    - { name: "merge.conflictstyle", value: "zdiff3" }
+    - { name: "core.pager", value: "delta" }
+    - { name: "interactive.diffFilter", value: "delta --color-only" }
+    - { name: "delta.navigate", value: "true" }
+    - { name: "delta.side-by-side", value: "true" }
+    - { name: "delta.line-numbers", value: "true" }
+
+- name: Enable SSH-based Git commit signing when opted in
+  when: git_enable_ssh_signing | bool
+  community.general.git_config:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    scope: global
+  loop:
+    - { name: "gpg.format", value: "ssh" }
+    - { name: "commit.gpgsign", value: "true" }
+
+- name: Ensure ~/.ssh, config.d, and sockets directories exist with strict permissions
+  ansible.builtin.file:
+    path: "{{ user_home }}/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - .ssh
+    - .ssh/config.d
+    - .ssh/sockets
+
+- name: Enable modular SSH Include config.d/*.conf at top of ~/.ssh/config
+  ansible.builtin.blockinfile:
+    path: "{{ user_home }}/.ssh/config"
+    marker: "# {mark} ANSIBLE MANAGED SSH INCLUDE"
+    insertbefore: BOF
+    create: true
+    mode: "0600"
+    block: |
+      Include config.d/*.conf
+
+- name: Deploy default DevOps SSH connection defaults (~/.ssh/config.d/00-devops-defaults.conf)
+  ansible.builtin.template:
+    src: ssh_devops_defaults.conf.j2
+    dest: "{{ user_home }}/.ssh/config.d/00-devops-defaults.conf"
+    mode: "0600"
+    force: false
+
+- name: Install pre-commit via uv
+  ansible.builtin.command: >
+    uv tool install --python {{ uv_python_version }} pre-commit
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  args:
+    creates: "{{ user_home }}/.local/bin/pre-commit"

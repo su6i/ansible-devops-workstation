@@ -1,0 +1,73 @@
+name: Container Integration Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  headless-linux:
+    name: Test on ${{ matrix.distro }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: ubuntu-24.04
+            image: ubuntu:24.04
+            prep: >-
+              DEBIAN_FRONTEND=noninteractive apt-get update &&
+              DEBIAN_FRONTEND=noninteractive apt-get install -y sudo git curl ca-certificates
+          - distro: almalinux-9
+            image: almalinux:9
+            prep: >-
+              dnf install -y sudo git curl ca-certificates epel-release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run headless DevOps playbook in ${{ matrix.distro }} container
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/src:ro" \
+            "${{ matrix.image }}" \
+            bash -euo pipefail -c '
+              ${{ matrix.prep }}
+              useradd -m -s /bin/bash devops
+              echo "devops ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/devops
+              chmod 440 /etc/sudoers.d/devops
+              cp -a /src /home/devops/workstation
+              chown -R devops:devops /home/devops/workstation
+
+              su - devops -c "
+                set -euo pipefail
+                export PATH=\"\$HOME/.local/bin:\$PATH\"
+                curl -LsSf https://astral.sh/uv/install.sh | sh
+                uv tool install --python 3.12 --with-executables-from ansible-core ansible
+                ansible-galaxy collection install community.general
+                cd ~/workstation
+
+                # First run (core headless DevOps stack + lazy shims)
+                ansible-playbook -i \"localhost,\" -c local local.yml --tags \"core,zsh,tmux,git_ssh,ops_debug,lazy_install\"
+
+                # Second run (verify clean idempotent re-execution)
+                ansible-playbook -i \"localhost,\" -c local local.yml --tags \"core,zsh,tmux,git_ssh,ops_debug,lazy_install\"
+
+                # Verify key artifacts
+                test -f ~/.p10k.zsh
+                test -f ~/.tmux.conf
+                test -f ~/.ssh/config.d/00-devops-defaults.conf
+                test -f ~/.oh-my-zsh/custom/completions/_workstation
+                test -x ~/.local/bin/workstation
+                test -x ~/.local/bin/workstation-lazy
+                grep -q ANSIBLE-WORKSTATION-LAZY-SHIM ~/.local/bin/terraform
+                grep -q ANSIBLE-WORKSTATION-LAZY-SHIM ~/.local/bin/xivo-client
+                grep -q ANSIBLE-WORKSTATION-LAZY-SHIM ~/.local/bin/incus
+                test -x ~/.local/bin/mise
+                test -x ~/.local/bin/pre-commit
+                test \"\$(git config --global core.pager)\" = \"delta\"
+              "
+            '

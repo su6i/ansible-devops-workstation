@@ -3,19 +3,20 @@
   <h1>Ansible DevOps Workstation 🛠️</h1>
   <p>
     <a href="https://github.com/su6i/ansible-devops-workstation/actions/workflows/lint.yml"><img src="https://github.com/su6i/ansible-devops-workstation/actions/workflows/lint.yml/badge.svg" alt="Ansible Lint"></a>
+    <a href="https://github.com/su6i/ansible-devops-workstation/actions/workflows/integration.yml"><img src="https://github.com/su6i/ansible-devops-workstation/actions/workflows/integration.yml/badge.svg" alt="Container Integration Tests"></a>
     <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License"></a>
     <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Docs-Architecture-orange.svg" alt="Docs"></a>
     <a href="https://linkedin.com/in/su6i"><img src="assets/linkedin_su6i.svg" height="20" alt="LinkedIn"></a>
   </p>
-  <br><strong>Idempotent, cross-platform DevOps &amp; coding workstation in one command.</strong>
+  <br><strong>Idempotent, cross-platform DevOps &amp; coding workstation in one command — with on-demand lazy installation for heavy stacks.</strong>
 </div>
 
 ---
 
 ## Why This Exists
 
-- **Problem:** Setting up a new Linux VM, AlmaLinux/Debian workstation, or macOS machine with Zsh, Neovim LSPs, Nerd Fonts, Docker CLI, and modern DevOps tools manually is repetitive and drift-prone.
-- **Solution:** A modular, tag-based Ansible playbook bootstrapped by `uv` that provisions everything identically across **Debian/Ubuntu**, **RHEL/AlmaLinux/Fedora**, **Arch Linux**, and **macOS** — with `--skip-tags` support for headless servers.
+- **Problem:** Setting up a new Linux VM, AlmaLinux/Debian workstation, or macOS machine manually is repetitive and drift-prone — while blindly installing every heavy DevOps/AI/VM stack up front downloads gigabytes you may not need yet.
+- **Solution:** A modular, tag-based Ansible playbook bootstrapped by `uv` (pinned to Python 3.12) that installs a fast core workstation across **Debian/Ubuntu**, **RHEL/AlmaLinux/Fedora**, **Arch Linux**, and **macOS**, and places **lightweight lazy-install shims** for heavy tools (`amir`, `kubectl`, `k9s`, `terraform`, `aws`, `xivo-client`, `xivo-dcomp`, `incus`, `limactl`, `vm-create`, `vagrant`). When you first run any heavy command, it shows the exact packages and estimated download size, asks for confirmation (`[y/N]`), installs on demand, and immediately executes your command.
 
 ## Supported Platforms
 
@@ -32,35 +33,61 @@
 git clone https://github.com/su6i/ansible-devops-workstation.git && cd ansible-devops-workstation && chmod +x bootstrap.sh && ./bootstrap.sh
 ```
 
-`bootstrap.sh` installs minimal prerequisites (`git`, `curl`), sets up `uv`, installs `ansible` + `ansible-lint`, prompts for `sudo` once on Linux, and runs `local.yml`.
+`bootstrap.sh` installs minimal prerequisites (`git`, `curl`), sets up `uv`, installs `ansible` + `ansible-lint` with Python 3.12, prompts for `sudo` once on Linux, and runs `local.yml`.
 
-## Usage
+## Usage & Tab Autocomplete
+
+After installation, Zsh Tab completion is enabled automatically for both `./bootstrap.sh` and the global `workstation` command (including comma-separated multi-tag selection):
+
+```bash
+workstation --tags <TAB>          # Lists every default & opt-in tag with descriptions
+./bootstrap.sh --tags k8s,<TAB>   # Comma-separated multi-tag completion
+```
 
 | Scenario | Command |
 | :--- | :--- |
-| **Full Desktop / macOS Setup (default)** | `./bootstrap.sh` |
+| **Fast Default Workstation + Lazy Shims** | `./bootstrap.sh` (or `workstation`) |
 | **Headless Linux Server (skip GUI & fonts)** | `./bootstrap.sh --skip-tags "gui,fonts"` |
-| **Full Setup + Optional DevOps Tools** | `./bootstrap.sh --tags "all,devops_extra"` |
-| **Run a Single Role (e.g., Neovim or amir-cli)** | `./bootstrap.sh --tags "neovim"` or `./bootstrap.sh --tags "amir-cli"` |
+| **On-Demand Lazy Install (interactive confirmation)** | Simply run `k9s`, `terraform`, `amir`, `xivo-client`, `incus`, `limactl`, `vm-create`, or `vagrant` |
+| **Install DevOps Stacks Explicitly** | `workstation --tags "k8s"` / `--tags "iac"` / `--tags "cloud"` / `--tags "ops_db"` / `--tags "devops_extra"` |
+| **Install Dockerized XiVO IP-Telephony** | `workstation --tags "xivo-client"` / `--tags "xivo-server"` / `--tags "xivo"` |
+| **Install VM Provisioning Stacks** | `workstation --tags "incus"` / `--tags "lima"` / `--tags "kvm"` / `--tags "vagrant"` / `--tags "vm"` |
 
 ### Roles Overview
 
 | Role | Tag | What It Provisions |
 | :--- | :--- | :--- |
-| `core` | `core` | CLI tools (`tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `direnv`, `xclip`, `wl-clipboard`), `mise`, `uv`, and `agy`. |
-| `zsh` | `zsh` | Zsh, Oh My Zsh, Powerlevel10k, plugins, `eza --icons=auto` aliases, and smart `clip()` (macOS / Wayland / X11 / OSC 52). |
+| `core` | `core` | Cross-platform CLI tools (`tmux`, `herdr`, `btop`, `fzf`, `ripgrep`, `fd`, `eza`, `bat`, `zoxide`, `glow`, `lazygit`, `lazydocker`, `jq`, `yq`, `gh`, `direnv`, `delta`, `atuin`, `gitleaks`), `mise`, `uv`, and `agy`. |
+| `zsh` | `zsh` | Zsh, Oh My Zsh, Powerlevel10k with pre-configured `~/.p10k.zsh` (no forced wizard), instant prompt, Zsh Tab completion for workstation tags, plugins, `atuin`, `eza`/`bat` aliases, and smart `clip()`. |
+| `tmux` | `tmux` | Standard DevOps `~/.tmux.conf` (`Ctrl+b`/`Ctrl+a`, mouse, OSC 52 clipboard, Vim splits, `synchronize-panes`, Catppuccin Mocha bar) + TPM (`tmux-sensible`, `tmux-resurrect`, `tmux-continuum`). |
+| `git_ssh` | `git_ssh` | Non-destructive global Git defaults (`delta` pager, `pull.rebase`, `rerere`, `zdiff3`, optional SSH commit signing), modular `~/.ssh/config.d/*.conf` (`ControlMaster`/`ControlPersist`), and `pre-commit`. |
+| `ops_debug` | `ops_debug` | Network & system troubleshooting tools (`mtr`, `dig`, `nmap`, `tcpdump`, `socat`, `lsof`, `sysstat`, `ncdu`, `duf`, `dust`, `xh`, `doggo`). |
+| `lazy_install` | `lazy_install` | Installs the global `workstation` CLI wrapper and lightweight on-demand shims in `~/.local/bin/` for heavy stacks so nothing big downloads without your confirmation. |
 | `neovim` | `neovim` | Latest stable Neovim with `lazy.nvim`, Treesitter, Telescope, Neo-tree, Git signs, and Mason LSPs (Python, Bash, PowerShell, Docker, YAML, Terraform, Ansible). |
 | `docker` | `docker` | Headless CLI-only Docker Engine on Linux; `docker` + `colima` on macOS. |
-| `fonts` | `fonts` | Lean Nerd Fonts (`JetBrainsMono`, `SymbolsOnly`), monospace Persian (`Vazir Code`), and `Vazirmatn` fallback with terminal auto-configuration. |
-| `gui` | `gui` | Cross-platform WezTerm installation (Homebrew Cask, APT, COPR/DNF, Pacman) & config, **Open in WezTerm** file manager integration (macOS Finder Quick Action, Thunar, Nautilus, Dolphin), Markdown Quick Look (`QLMarkdown` / `md-preview` + Thunar `Space` / GNOME Sushi), dynamic `xrandr` brightness script, and VS Code DevOps extensions + `uv` Ansible paths. |
-| `amir_cli` | `amir-cli` | Clones and installs [amir-cli](https://github.com/su6i/amir-cli) with system dependencies (`ffmpeg`, `bc`, `qrencode`, `imagemagick`, `librsvg`), full `pyproject.toml` dependencies (`yt-dlp`, `faster-whisper`, `torch` CPU on Linux), `~/.local/bin/amir` symlink, and Zsh completions. |
-| `amir_cli_full` | `full` *(opt-in)* | Optional full `uv sync --frozen` lockfile sync (includes 3+ GB NVIDIA CUDA PyTorch wheels on Linux). Skipped by default; run with `--tags "all,full"`. |
-| `devops_extra` | `devops_extra` *(opt-in)* | Optional IaC & Kubernetes tooling (`kubectl`, `terraform`, `ansible-lint`). Skipped by default. |
+| `fonts` | `fonts` | Lean Nerd Fonts (`JetBrainsMono`, `SymbolsOnly`), monospace Persian (`Vazir Code`), and `Vazirmatn` fallback synced to `group_vars/all.yml`. |
+| `gui` | `gui` | Cross-platform WezTerm installation & templated `wezterm.lua`, **Open in WezTerm** file manager integration, Markdown Quick Look, `xrandr` brightness script, and VS Code DevOps extensions. |
+| `amir_cli` | `amir-cli` *(opt-in/lazy)* | [amir-cli](https://github.com/su6i/amir-cli) (~1.2 GB: `ffmpeg`, `imagemagick`, `yt-dlp`, `faster-whisper`, CPU PyTorch). Triggered automatically with confirmation on first `amir` run. |
+| `amir_cli_full` | `full` *(opt-in)* | Optional full `uv sync --frozen` lockfile sync (3+ GB NVIDIA CUDA PyTorch wheels on Linux). |
+| `devops_extra` | `devops_extra`, `k8s`, `iac`, `cloud`, `ops_db` *(opt-in/lazy)* | Modular DevOps stacks: **Kubernetes** (`kubectl`, `k9s`, `helm`, `stern`, `kustomize`, `kubectx`/`kubens`), **IaC & Security** (`terraform`, `opentofu`, `terragrunt`, `tflint`, `trivy`, `sops`, `age`, `ansible-lint`), **Cloud/S3** (`awscli`, `rclone`, `mc`), and **DB CLIs** (`usql`, `pgcli`, `mycli`). |
+| `xivo` | `xivo`, `xivo-client`, `xivo-server` *(opt-in/lazy)* | Dockerized **XiVO Desktop Assistant** softphone (`xivo-client` with X11 + PulseAudio/PipeWire forwarding) and **XiVO CC/UC Server Stack** (`xivo-dcomp` managing `xivoxc/xuc`, `xucmgt`, `xivoxc_nginx`). |
+| `vm_incus` | `vm`, `incus` *(opt-in/lazy)* | **Incus** (LXD successor) for 1-command KVM VMs & system containers (`incus launch images:almalinux/9 vm1 --vm`). |
+| `vm_lima` | `vm`, `lima` *(opt-in/lazy)* | **Lima** (`limactl`) cross-platform Linux/macOS VM manager with cloud-init templates. |
+| `vm_kvm` | `vm`, `kvm` *(opt-in/lazy)* | **QEMU/KVM + Libvirt + `virt-manager`** + `vm-create` helper script for 1-command cloud-init VMs (`vm-create lab1 --os almalinux9`). |
+| `vm_vagrant` | `vm`, `vagrant` *(opt-in/lazy)* | **HashiCorp Vagrant** + `vagrant-libvirt` plugin for declarative multi-VM labs. |
+
+## Customization
+
+All tool lists, lazy-install stack definitions, font family/size, WezTerm theme/opacity, XiVO settings, VM defaults, and Git/SSH defaults live in [`group_vars/all.yml`](group_vars/all.yml).
 
 ## Post-Installation
 
-1. Restart your terminal or run `exec zsh`.
-2. Run `p10k configure` to customize your prompt.
+1. Restart your terminal or run `exec zsh` — your Powerlevel10k prompt (`~/.p10k.zsh`), WezTerm font/theme settings, and Zsh tag autocomplete (`workstation --tags <TAB>`) are ready out of the box without any forced wizard. *(Optional: run `p10k configure` manually anytime.)*
+2. Set your personal Git identity if not already configured:
+   ```bash
+   git config --global user.name "Your Name"
+   git config --global user.email "you@example.com"
+   ```
 3. Launch `nvim` and wait ~1–2 minutes on first start while `lazy.nvim` and `Mason` install plugins and LSP servers.
 
 ---

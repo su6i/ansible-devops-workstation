@@ -9,6 +9,8 @@ _workstation_tags() {
     'tmux:Tmux DevOps config & TPM plugins (sensible, resurrect, continuum)'
     'git_ssh:Standard Git defaults (delta, rebase), modular ~/.ssh/config.d & pre-commit'
     'ops_debug:Network & system diagnostics (mtr, dig, nmap, tcpdump, duf, dust, xh, doggo)'
+    'rust:Rust toolchain via rustup (rustfmt, clippy, rust-analyzer, wasm32 target)'
+    'zed:Zed editor with Vim mode, telemetry off & rust-analyzer (clippy) config'
     'lazy_install:Lightweight on-demand shims with confirmation for heavy stacks'
     'neovim:Latest stable Neovim with lazy.nvim, Treesitter & Mason LSPs'
     'docker:Docker Engine (Linux) or Docker CLI + Colima (macOS)'

@@ -98,12 +98,12 @@
     line: 'fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)'
     insertbefore: '^source \$ZSH/oh-my-zsh\.sh'
 
-- name: Add ~/.local/bin, mise, zoxide, direnv, atuin, aliases & smart clip to .zshrc
+- name: Add ~/.local/bin, ~/.cargo/bin, mise, zoxide, direnv, atuin, aliases & smart clip to .zshrc
   ansible.builtin.blockinfile:
     path: "{{ user_home }}/.zshrc"
     marker: "# {mark} ANSIBLE MANAGED BLOCK"
     block: |
-      export PATH="$HOME/.local/bin:$PATH"
+      export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
       export EDITOR="${EDITOR:-nvim}"
       export VISUAL="${VISUAL:-nvim}"
       # Do not auto-launch Powerlevel10k wizard; run `p10k configure` manually anytime
@@ -148,7 +148,9 @@
 
 - name: Set Zsh as default shell (Linux)
   become: true
-  when: ansible_facts['system'] == "Linux"
+  when:
+    - ansible_facts['system'] == "Linux"
+    - (ansible_facts['env']['SHELL'] | default('')) != "/usr/bin/zsh"
   ansible.builtin.user:
     name: "{{ target_user }}"
     shell: /usr/bin/zsh

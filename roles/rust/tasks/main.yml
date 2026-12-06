@@ -1,0 +1,37 @@
+---
+- name: Check if rustup is already installed
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.cargo/bin/rustup"
+  register: rust_rustup_bin
+
+- name: Download rustup-init script
+  ansible.builtin.get_url:
+    url: https://sh.rustup.rs
+    dest: /tmp/rustup-init.sh
+    mode: "0755"
+  when: not rust_rustup_bin.stat.exists
+
+- name: Install Rust toolchain via rustup (non-interactive, no PATH mutation)
+  ansible.builtin.command:
+    cmd: "/tmp/rustup-init.sh -y --no-modify-path --default-toolchain {{ rust_default_toolchain }}"
+    creates: "{{ user_home }}/.cargo/bin/rustup"
+  when: not rust_rustup_bin.stat.exists
+
+- name: Remove temporary rustup-init script
+  ansible.builtin.file:
+    path: /tmp/rustup-init.sh
+    state: absent
+
+- name: Ensure essential Rust components are installed
+  ansible.builtin.command:
+    cmd: "{{ user_home }}/.cargo/bin/rustup component add {{ item }}"
+  loop: "{{ rust_components }}"
+  register: rust_component_result
+  changed_when: "'installing component' in rust_component_result.stderr"
+
+- name: Ensure Rust compilation targets are installed
+  ansible.builtin.command:
+    cmd: "{{ user_home }}/.cargo/bin/rustup target add {{ item }}"
+  loop: "{{ rust_targets }}"
+  register: rust_target_result
+  changed_when: "'installing component' in rust_target_result.stderr"

@@ -1,0 +1,28 @@
+{
+  "vim_mode": true,
+  "relative_line_numbers": true,
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+  "format_on_save": "on",
+  "inlay_hints": {
+    "enabled": true,
+    "show_type_hints": true,
+    "show_parameter_hints": true
+  },
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "check": {
+          "command": "clippy"
+        }
+      }
+    }
+  },
+  "terminal": {
+    "shell": {
+      "program": "zsh"
+    }
+  }
+}

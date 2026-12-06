@@ -1,0 +1,47 @@
+---
+- name: Install Zed on macOS via Homebrew Cask
+  community.general.homebrew_cask:
+    name: zed
+    state: present
+  when: ansible_facts['os_family'] == "Darwin"
+
+- name: Check if Zed is already installed on Linux
+  ansible.builtin.stat:
+    path: "{{ user_home }}/.local/bin/zed"
+  register: zed_bin
+  when: ansible_facts['os_family'] != "Darwin"
+
+- name: Download Zed install script on Linux
+  ansible.builtin.get_url:
+    url: https://zed.dev/install.sh
+    dest: /tmp/zed-install.sh
+    mode: "0755"
+  when:
+    - ansible_facts['os_family'] != "Darwin"
+    - not zed_bin.stat.exists
+
+- name: Run Zed install script on Linux
+  ansible.builtin.command:
+    cmd: /tmp/zed-install.sh
+    creates: "{{ user_home }}/.local/bin/zed"
+  when:
+    - ansible_facts['os_family'] != "Darwin"
+    - not zed_bin.stat.exists
+
+- name: Remove temporary Zed install script
+  ansible.builtin.file:
+    path: /tmp/zed-install.sh
+    state: absent
+  when: ansible_facts['os_family'] != "Darwin"
+
+- name: Ensure Zed config directory exists
+  ansible.builtin.file:
+    path: "{{ user_home }}/.config/zed"
+    state: directory
+    mode: "0755"
+
+- name: Deploy Zed settings.json
+  ansible.builtin.copy:
+    src: settings.json
+    dest: "{{ user_home }}/.config/zed/settings.json"
+    mode: "0644"

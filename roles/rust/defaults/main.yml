@@ -1,0 +1,8 @@
+---
+rust_default_toolchain: stable
+rust_components:
+  - rustfmt
+  - clippy
+  - rust-analyzer
+rust_targets:
+  - wasm32-unknown-unknown

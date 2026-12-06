@@ -13,6 +13,8 @@
     - { role: tmux, tags: [tmux] }
     - { role: git_ssh, tags: [git_ssh] }
     - { role: ops_debug, tags: [ops_debug] }
+    - { role: rust, tags: [rust] }
+    - { role: zed, tags: [zed] }
     - { role: neovim, tags: [neovim] }
     - { role: docker, tags: [docker] }
     - { role: fonts, tags: [fonts] }

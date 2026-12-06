@@ -63,7 +63,7 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 | `git_ssh` | `git_ssh` | Non-destructive global Git defaults (`delta` pager, `pull.rebase`, `rerere`, `zdiff3`, optional SSH commit signing), modular `~/.ssh/config.d/*.conf` (`ControlMaster`/`ControlPersist`), and `pre-commit`. |
 | `ops_debug` | `ops_debug` | Network & system troubleshooting tools (`mtr`, `dig`, `nmap`, `tcpdump`, `socat`, `lsof`, `sysstat`, `ncdu`, `duf`, `dust`, `xh`, `doggo`). |
 | `rust` | `rust` | Idempotent Rust toolchain via `rustup` (`--no-modify-path`) with `rustfmt`, `clippy`, `rust-analyzer`, and `wasm32-unknown-unknown` target. |
-| `zed` | `zed` | Cross-platform Zed editor (Homebrew Cask on macOS, official installer on Linux) with Vim mode, telemetry disabled, and `rust-analyzer` (`clippy`) config. |
+| `zed` | `zed` | Cross-platform Zed editor (Homebrew Cask on macOS, official installer on Linux) with Vim mode, telemetry disabled, `rust-analyzer` (`clippy`), and declarative DevOps `auto_install_extensions` (`html`, `toml`, `dockerfile`, `docker-compose`, `ansible`, `terraform`, `helm`, `sql`, `ini`, `nginx`, `make`, `just`, `catppuccin`). |
 | `lazy_install` | `lazy_install` | Installs the global `workstation` CLI wrapper and lightweight on-demand shims in `~/.local/bin/` for heavy stacks so nothing big downloads without your confirmation. |
 | `neovim` | `neovim` | Latest stable Neovim with `lazy.nvim`, Treesitter, Telescope, Neo-tree, Git signs, and Mason LSPs (Python, Bash, PowerShell, Docker, YAML, Terraform, Ansible). |
 | `docker` | `docker` | Headless CLI-only Docker Engine on Linux; `docker` + `colima` on macOS. |

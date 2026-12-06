@@ -20,6 +20,21 @@
       }
     }
   },
+  "auto_install_extensions": {
+    "html": true,
+    "toml": true,
+    "dockerfile": true,
+    "docker-compose": true,
+    "ansible": true,
+    "terraform": true,
+    "helm": true,
+    "sql": true,
+    "ini": true,
+    "nginx": true,
+    "make": true,
+    "just": true,
+    "catppuccin": true
+  },
   "terminal": {
     "shell": {
       "program": "zsh"

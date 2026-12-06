@@ -23,7 +23,7 @@ jobs:
           - distro: almalinux-9
             image: almalinux:9
             prep: >-
-              dnf install -y sudo git curl ca-certificates epel-release
+              dnf install -y --allowerasing sudo git curl ca-certificates epel-release
 
     steps:
       - name: Checkout repository

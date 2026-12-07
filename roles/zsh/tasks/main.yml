@@ -146,11 +146,30 @@
       # To customize prompt manually, run `p10k configure` or edit ~/.p10k.zsh.
       [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
+- name: Resolve Zsh binary path (Linux)
+  when: ansible_facts['system'] == "Linux"
+  ansible.builtin.command: which zsh
+  register: zsh_binary_path
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
 - name: Set Zsh as default shell (Linux)
   become: true
   when:
     - ansible_facts['system'] == "Linux"
-    - (ansible_facts['env']['SHELL'] | default('')) != "/usr/bin/zsh"
+    - zsh_binary_path.rc == 0
   ansible.builtin.user:
     name: "{{ target_user }}"
-    shell: /usr/bin/zsh
+    shell: "{{ zsh_binary_path.stdout | trim }}"
+  register: zsh_user_shell
+
+- name: Remind user to re-login if active session shell is not Zsh (Linux)
+  when:
+    - ansible_facts['system'] == "Linux"
+    - (zsh_user_shell is changed) or ((ansible_facts['env']['SHELL'] | default('')) | basename != 'zsh')
+  ansible.builtin.debug:
+    msg: >-
+      Zsh is set in /etc/passwd, but your active session still uses
+      {{ ansible_facts['env']['SHELL'] | default('unknown') }}.
+      Log out and log back in (or reboot) for desktop terminals and docker group membership to take effect.

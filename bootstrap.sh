@@ -55,4 +55,9 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   ansible-playbook -i "localhost," -c local local.yml "$@"
 else
   ansible-playbook -i "localhost," -c local local.yml --become-password-file "$PASS_FILE" "$@"
+  if [[ "${SHELL:-}" != */zsh ]]; then
+    echo ""
+    echo "[workstation] Note: Your active session SHELL is still ${SHELL:-unknown}."
+    echo "[workstation] Log out and log back in (or reboot) to activate Zsh and group memberships (e.g. docker) in your desktop session."
+  fi
 fi

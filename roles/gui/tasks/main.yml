@@ -50,6 +50,20 @@
         state: present
         update_cache: true
 
+    - name: Check registered x-terminal-emulator alternatives
+      ansible.builtin.command: update-alternatives --list x-terminal-emulator
+      register: gui_x_terminal_alternatives
+      check_mode: false
+      failed_when: false
+      changed_when: false
+
+    - name: Set WezTerm as default x-terminal-emulator on Debian/Ubuntu
+      when: "'/usr/bin/open-wezterm-here' in (gui_x_terminal_alternatives.stdout_lines | default([]))"
+      community.general.alternatives:
+        name: x-terminal-emulator
+        path: /usr/bin/open-wezterm-here
+        state: selected
+
 - name: Install WezTerm on RHEL/AlmaLinux/Fedora
   become: true
   when: ansible_facts['os_family'] == "RedHat"

@@ -15,8 +15,12 @@ config.font = wezterm.font_with_fallback({
 config.font_size = {{ terminal_font_size }}
 
 -- Bidirectional text / RTL support (seamless Persian rendering)
+-- Pre-allocate initial rows/cols so maximizing does not hit WezTerm #8342
+-- (rows added by resize otherwise lose bidi_enabled and render RTL reversed)
+config.initial_rows = 60
+config.initial_cols = 180
 config.bidi_enabled = true
-config.bidi_direction = 'LeftToRight'
+config.bidi_direction = 'AutoLeftToRight'
 
 -- Color scheme & appearance
 config.color_scheme = '{{ terminal_color_scheme }}'

@@ -52,6 +52,26 @@
         remote_src: true
         creates: "{{ user_home }}/.local/share/fonts/VazirCode/Vazir-Code.ttf"
 
+    - name: Remove webfont files (.woff/.woff2/.eot) so FontConfig uses native .ttf
+      ansible.builtin.find:
+        paths:
+          - "{{ user_home }}/.local/share/fonts/VazirCode"
+          - "{{ user_home }}/.local/share/fonts/Vazirmatn"
+        patterns:
+          - "*.woff"
+          - "*.woff2"
+          - "*.eot"
+        recurse: true
+      register: fonts_webfonts
+
+    - name: Delete unneeded webfont files from local fonts directory
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ fonts_webfonts.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
     - name: Download & extract Vazirmatn font (all Linux distros)
       ansible.builtin.unarchive:
         src: "https://github.com/rastikerdar/vazirmatn/releases/download/v33.003/vazirmatn-v33.003.zip"

@@ -44,9 +44,9 @@
         dest: /etc/apt/sources.list.d/wezterm.list
         mode: "0644"
 
-    - name: Install WezTerm via APT
+    - name: Install WezTerm Nightly via APT
       ansible.builtin.apt:
-        name: wezterm
+        name: wezterm-nightly
         state: present
         update_cache: true
 

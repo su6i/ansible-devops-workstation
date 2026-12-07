@@ -16,7 +16,7 @@
 ## Why This Exists
 
 - **Problem:** Setting up a new Linux VM, AlmaLinux/Debian workstation, or macOS machine manually is repetitive and drift-prone — while blindly installing every heavy DevOps/AI/VM stack up front downloads gigabytes you may not need yet.
-- **Solution:** A modular, tag-based Ansible playbook bootstrapped by `uv` (pinned to Python 3.12) that installs a fast core workstation across **Debian/Ubuntu**, **RHEL/AlmaLinux/Fedora**, **Arch Linux**, and **macOS**, and places **lightweight lazy-install shims** for heavy tools (`amir`, `kubectl`, `k9s`, `terraform`, `aws`, `xivo-client`, `xivo-dcomp`, `incus`, `limactl`, `vm-create`, `vagrant`). When you first run any heavy command, it shows the exact packages and estimated download size, asks for confirmation (`[y/N]`), installs on demand, and immediately executes your command.
+- **Solution:** A modular, tag-based Ansible playbook bootstrapped by `uv` (pinned to Python 3.12) that installs a fast core workstation across **Debian/Ubuntu**, **RHEL/AlmaLinux/Fedora**, **Arch Linux**, and **macOS**, and places **lightweight lazy-install shims** for heavy tools (`amir`, `kubectl`, `k9s`, `terraform`, `aws`, `xivo-client`, `xivo-dcomp`, `incus`, `limactl`, `vm-create`, `vagrant`, `teams`). When you first run any heavy command, it shows the exact packages and estimated download size, asks for confirmation (`[y/N]`), installs on demand, and immediately executes your command.
 
 ## Supported Platforms
 
@@ -48,7 +48,7 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 | :--- | :--- |
 | **Fast Default Workstation + Lazy Shims** | `./bootstrap.sh` (or `workstation`) |
 | **Headless Linux Server (skip GUI & fonts)** | `./bootstrap.sh --skip-tags "gui,fonts"` |
-| **On-Demand Lazy Install (interactive confirmation)** | Simply run `k9s`, `terraform`, `amir`, `xivo-client`, `incus`, `limactl`, `vm-create`, or `vagrant` |
+| **On-Demand Lazy Install (interactive confirmation)** | Simply run `k9s`, `terraform`, `amir`, `xivo-client`, `incus`, `limactl`, `vm-create`, `vagrant`, or `teams` |
 | **Install DevOps Stacks Explicitly** | `workstation --tags "k8s"` / `--tags "iac"` / `--tags "cloud"` / `--tags "ops_db"` / `--tags "devops_extra"` |
 | **Install Dockerized XiVO IP-Telephony** | `workstation --tags "xivo-client"` / `--tags "xivo-server"` / `--tags "xivo"` |
 | **Install VM Provisioning Stacks** | `workstation --tags "incus"` / `--tags "lima"` / `--tags "kvm"` / `--tags "vagrant"` / `--tags "vm"` |
@@ -77,6 +77,7 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 | `vm_lima` | `vm`, `lima` *(opt-in/lazy)* | **Lima** (`limactl`) cross-platform Linux/macOS VM manager with cloud-init templates. |
 | `vm_kvm` | `vm`, `kvm` *(opt-in/lazy)* | **QEMU/KVM + Libvirt + `virt-manager`** + `vm-create` helper script for 1-command cloud-init VMs (`vm-create lab1 --os almalinux9`). |
 | `vm_vagrant` | `vm`, `vagrant` *(opt-in/lazy)* | **HashiCorp Vagrant** + `vagrant-libvirt` plugin for declarative multi-VM labs. |
+| `teams` | `teams` *(opt-in/lazy)* | **Microsoft Teams** (`teams-for-linux` on Linux via official DEB/RPM repos or Flathub, official Cask on macOS) + `teams` CLI launcher. |
 
 ## Customization
 

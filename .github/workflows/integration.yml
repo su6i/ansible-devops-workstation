@@ -66,6 +66,7 @@ jobs:
                 grep -q ANSIBLE-WORKSTATION-LAZY-SHIM ~/.local/bin/terraform
                 grep -q ANSIBLE-WORKSTATION-LAZY-SHIM ~/.local/bin/xivo-client
                 grep -q ANSIBLE-WORKSTATION-LAZY-SHIM ~/.local/bin/incus
+                grep -q ANSIBLE-WORKSTATION-LAZY-SHIM ~/.local/bin/teams
                 test -x ~/.local/bin/mise
                 test -x ~/.local/bin/pre-commit
                 test \"\$(git config --global core.pager)\" = \"delta\"

@@ -207,3 +207,10 @@ lazy_install_stacks:
     packages: "HashiCorp Vagrant + vagrant-libvirt plugin"
     commands:
       - vagrant
+  - tag: teams
+    est_size: "~120 MB"
+    needs_sudo: true
+    packages: "Microsoft Teams (teams-for-linux on Linux, Microsoft Teams Cask on macOS)"
+    commands:
+      - teams
+      - teams-for-linux

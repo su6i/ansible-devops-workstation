@@ -29,3 +29,4 @@
     - { role: vm_lima, tags: [never] }
     - { role: vm_kvm, tags: [never] }
     - { role: vm_vagrant, tags: [never] }
+    - { role: teams, tags: [never] }

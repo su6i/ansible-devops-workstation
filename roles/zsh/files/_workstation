@@ -31,6 +31,7 @@ _workstation_tags() {
     'lima:[opt-in/lazy] Lima (limactl) cross-platform Linux/macOS VM manager'
     'kvm:[opt-in/lazy] QEMU/KVM + Libvirt + virt-manager + vm-create cloud-init helper'
     'vagrant:[opt-in/lazy] HashiCorp Vagrant + vagrant-libvirt plugin'
+    'teams:[opt-in/lazy] Microsoft Teams (teams-for-linux on Linux, Microsoft Teams on macOS)'
   )
 
   # Dynamically discover any extra tags added to local.yml

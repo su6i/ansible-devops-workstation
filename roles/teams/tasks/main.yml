@@ -1,0 +1,137 @@
+---
+- name: Microsoft Teams (teams-for-linux on Linux, Microsoft Teams on macOS)
+  tags: [teams]
+  block:
+    - name: Remove lazy-install shims for teams
+      ansible.builtin.shell: |
+        for cmd in teams teams-for-linux; do
+          shim="{{ user_home }}/.local/bin/$cmd"
+          if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+            rm -f "$shim"
+          fi
+        done
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install Microsoft Teams on Debian/Ubuntu (teams-for-linux APT Repo)
+      become: true
+      when: ansible_facts['os_family'] == "Debian"
+      block:
+        - name: Ensure /etc/apt/keyrings exists for teams-for-linux
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            mode: "0755"
+
+        - name: Download teams-for-linux APT GPG key
+          ansible.builtin.get_url:
+            url: https://repo.teamsforlinux.de/teams-for-linux.asc
+            dest: /etc/apt/keyrings/teams-for-linux.asc
+            mode: "0644"
+
+        - name: Add teams-for-linux APT repository
+          ansible.builtin.copy:
+            content: |
+              Enabled: yes
+              Types: deb
+              URIs: https://repo.teamsforlinux.de/debian/
+              Suites: stable
+              Components: main
+              Architectures: {{ 'arm64' if ansible_facts['architecture'] in ['aarch64', 'arm64'] else 'amd64' }}
+              Signed-By: /etc/apt/keyrings/teams-for-linux.asc
+            dest: /etc/apt/sources.list.d/teams-for-linux.sources
+            mode: "0644"
+
+        - name: Install teams-for-linux via APT
+          ansible.builtin.apt:
+            name: teams-for-linux
+            state: present
+            update_cache: true
+
+    - name: Install Microsoft Teams on RHEL/AlmaLinux/Fedora (teams-for-linux RPM Repo)
+      become: true
+      when: ansible_facts['os_family'] == "RedHat"
+      block:
+        - name: Import teams-for-linux RPM GPG key
+          ansible.builtin.rpm_key:
+            key: https://repo.teamsforlinux.de/teams-for-linux.asc
+            state: present
+
+        - name: Download teams-for-linux DNF repository definition
+          ansible.builtin.get_url:
+            url: https://repo.teamsforlinux.de/rpm/teams-for-linux.repo
+            dest: /etc/yum.repos.d/teams-for-linux.repo
+            mode: "0644"
+
+        - name: Install teams-for-linux via DNF
+          ansible.builtin.dnf:
+            name: teams-for-linux
+            state: present
+
+    - name: Install Microsoft Teams on Arch Linux (Flatpak via Flathub)
+      when: ansible_facts['os_family'] == "Archlinux"
+      block:
+        - name: Ensure flatpak is installed on Arch Linux
+          become: true
+          community.general.pacman:
+            name: flatpak
+            state: present
+
+        - name: Add Flathub Flatpak remote
+          become: true
+          community.general.flatpak_remote:
+            name: flathub
+            state: present
+            flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+
+        - name: Install teams-for-linux via Flatpak
+          become: true
+          community.general.flatpak:
+            name: com.github.IsmaelMartinez.teams_for_linux
+            remote: flathub
+            state: present
+
+        - name: Ensure ~/.local/bin exists for Arch teams-for-linux wrapper
+          ansible.builtin.file:
+            path: "{{ user_home }}/.local/bin"
+            state: directory
+            mode: "0755"
+
+        - name: Create teams-for-linux CLI wrapper for Flatpak
+          ansible.builtin.copy:
+            content: |
+              #!/usr/bin/env bash
+              exec flatpak run com.github.IsmaelMartinez.teams_for_linux "$@"
+            dest: "{{ user_home }}/.local/bin/teams-for-linux"
+            mode: "0755"
+
+    - name: Install Microsoft Teams on macOS via Homebrew Cask
+      when: ansible_facts['os_family'] == "Darwin"
+      community.general.homebrew_cask:
+        name: microsoft-teams
+        state: present
+
+    - name: Ensure ~/.local/bin exists for teams CLI wrapper
+      ansible.builtin.file:
+        path: "{{ user_home }}/.local/bin"
+        state: directory
+        mode: "0755"
+
+    - name: Create teams CLI launcher wrapper (Linux)
+      when: ansible_facts['system'] == "Linux"
+      ansible.builtin.copy:
+        content: |
+          #!/usr/bin/env bash
+          exec teams-for-linux "$@"
+        dest: "{{ user_home }}/.local/bin/teams"
+        mode: "0755"
+
+    - name: Create teams CLI launcher wrapper (macOS)
+      when: ansible_facts['os_family'] == "Darwin"
+      ansible.builtin.copy:
+        content: |
+          #!/usr/bin/env bash
+          exec open -a "Microsoft Teams" "$@"
+        dest: "{{ user_home }}/.local/bin/teams"
+        mode: "0755"

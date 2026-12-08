@@ -16,7 +16,7 @@
 ## Why This Exists
 
 - **Problem:** Setting up a new Linux VM, AlmaLinux/Debian workstation, or macOS machine manually is repetitive and drift-prone — while blindly installing every heavy DevOps/AI/VM stack up front downloads gigabytes you may not need yet.
-- **Solution:** A modular, tag-based Ansible playbook bootstrapped by `uv` (pinned to Python 3.12) that installs a fast core workstation across **Debian/Ubuntu**, **RHEL/AlmaLinux/Fedora**, **Arch Linux**, and **macOS**, and places **lightweight lazy-install shims** for heavy tools (`amir`, `kubectl`, `k9s`, `terraform`, `aws`, `xivo-client`, `xivo-dcomp`, `incus`, `limactl`, `vm-create`, `vagrant`, `teams`). When you first run any heavy command, it shows the exact packages and estimated download size, asks for confirmation (`[y/N]`), installs on demand, and immediately executes your command.
+- **Solution:** A modular, tag-based Ansible playbook bootstrapped by `uv` (pinned to Python 3.12) that installs a fast core workstation across **Debian/Ubuntu**, **RHEL/AlmaLinux/Fedora**, **Arch Linux**, and **macOS**, and places **lightweight lazy-install shims** for heavy or optional tools (`amir`, `kubectl`, `k9s`, `kind`, `argocd`, `terraform`, `checkov`, `syft`, `cosign`, `aws`, `tree`, `shellcheck`, `just`, `tldr`, `dive`, `act`, `xivo-client`, `xivo-dcomp`, `incus`, `limactl`, `vm-create`, `vagrant`, `teams`). When you first run any lazy-shimmed command, it shows the exact packages and estimated download size, asks for confirmation (`[y/N]`), installs on demand, and immediately executes your command.
 
 ## Supported Platforms
 
@@ -48,8 +48,8 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 | :--- | :--- |
 | **Fast Default Workstation + Lazy Shims** | `./bootstrap.sh` (or `workstation`) |
 | **Headless Linux Server (skip GUI & fonts)** | `./bootstrap.sh --skip-tags "gui,fonts"` |
-| **On-Demand Lazy Install (interactive confirmation)** | Simply run `k9s`, `terraform`, `amir`, `xivo-client`, `incus`, `limactl`, `vm-create`, `vagrant`, or `teams` |
-| **Install DevOps Stacks Explicitly** | `workstation --tags "k8s"` / `--tags "iac"` / `--tags "cloud"` / `--tags "ops_db"` / `--tags "devops_extra"` |
+| **On-Demand Lazy Install (interactive confirmation)** | Simply run `k9s`, `kind`, `terraform`, `checkov`, `tree`, `dive`, `act`, `amir`, `xivo-client`, `incus`, `limactl`, `vm-create`, `vagrant`, or `teams` |
+| **Install DevOps Stacks Explicitly** | `workstation --tags "k8s"` / `--tags "iac"` / `--tags "cloud"` / `--tags "ops_db"` / `--tags "devtools"` / `--tags "devops_extra"` |
 | **Install Dockerized XiVO IP-Telephony** | `workstation --tags "xivo-client"` / `--tags "xivo-server"` / `--tags "xivo"` |
 | **Install VM Provisioning Stacks** | `workstation --tags "incus"` / `--tags "lima"` / `--tags "kvm"` / `--tags "vagrant"` / `--tags "vm"` |
 
@@ -71,7 +71,7 @@ workstation --tags <TAB>          # Lists every default & opt-in tag with descri
 | `gui` | `gui` | Cross-platform WezTerm installation & templated `wezterm.lua`, **Open in WezTerm** file manager integration, Markdown Quick Look, `xrandr` brightness script, and VS Code DevOps extensions. |
 | `amir_cli` | `amir-cli` *(opt-in/lazy)* | [amir-cli](https://github.com/su6i/amir-cli) (~1.2 GB: `ffmpeg`, `imagemagick`, `yt-dlp`, `faster-whisper`, CPU PyTorch). Triggered automatically with confirmation on first `amir` run. |
 | `amir_cli_full` | `full` *(opt-in)* | Optional full `uv sync --frozen` lockfile sync (3+ GB NVIDIA CUDA PyTorch wheels on Linux). |
-| `devops_extra` | `devops_extra`, `k8s`, `iac`, `cloud`, `ops_db` *(opt-in/lazy)* | Modular DevOps stacks: **Kubernetes** (`kubectl`, `k9s`, `helm`, `stern`, `kustomize`, `kubectx`/`kubens`), **IaC & Security** (`terraform`, `opentofu`, `terragrunt`, `tflint`, `trivy`, `sops`, `age`, `ansible-lint`), **Cloud/S3** (`awscli`, `mc`), and **DB CLIs** (`usql`, `pgcli`, `mycli`). |
+| `devops_extra` | `devops_extra`, `k8s`, `iac`, `cloud`, `ops_db`, `devtools` *(opt-in/lazy)* | Modular DevOps stacks: **Kubernetes** (`kubectl`, `k9s`, `helm`, `stern`, `kustomize`, `kubectx`/`kubens`, `kind`, `argocd`), **IaC & Security** (`terraform`, `opentofu`, `terragrunt`, `tflint`, `trivy`, `sops`, `age`, `ansible-lint`, `checkov`, `terraform-docs`, `syft`, `cosign`), **Cloud/S3** (`awscli`, `mc`), **DB CLIs** (`usql`, `pgcli`, `mycli`), and **DevTools** (`tree`, `shellcheck`, `shfmt`, `just`, `tldr`/`tealdeer`, `yamllint`, `dive`, `hadolint`, `viddy`, `hyperfine`, `k6`, `act`). |
 | `xivo` | `xivo`, `xivo-client`, `xivo-server` *(opt-in/lazy)* | Dockerized **XiVO Desktop Assistant** softphone (`xivo-client` with X11 + PulseAudio/PipeWire forwarding) and **XiVO CC/UC Server Stack** (`xivo-dcomp` managing `xivoxc/xuc`, `xucmgt`, `xivoxc_nginx`). |
 | `vm_incus` | `vm`, `incus` *(opt-in/lazy)* | **Incus** (LXD successor) for 1-command KVM VMs & system containers (`incus launch images:almalinux/9 vm1 --vm`). |
 | `vm_lima` | `vm`, `lima` *(opt-in/lazy)* | **Lima** (`limactl`) cross-platform Linux/macOS VM manager with cloud-init templates. |

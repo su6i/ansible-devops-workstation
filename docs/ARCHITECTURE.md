@@ -55,7 +55,7 @@ ansible-devops-workstation/
     │   └── files/              # brightness.sh, md-preview, macOS Quick Action, Linux Nautilus/Dolphin integrations
     ├── amir_cli/tasks/main.yml      # Opt-in/lazy amir-cli installation (~1.2 GB: CPU PyTorch, ffmpeg, Whisper)
     ├── amir_cli_full/tasks/main.yml # Opt-in full lockfile sync with NVIDIA CUDA PyTorch on Linux (--tags full)
-    ├── devops_extra/tasks/main.yml  # Modular opt-in/lazy DevOps stacks: k8s, iac, cloud, ops_db
+    ├── devops_extra/tasks/main.yml  # Modular opt-in/lazy DevOps stacks: k8s, iac, cloud, ops_db, devtools
     ├── xivo/
     │   ├── files/Dockerfile.client  # Debian-based Electron container for XiVO Desktop Assistant
     │   ├── templates/          # xivo-client launcher, .desktop entry, XiVO CC/UC docker-compose, .env & xivo-dcomp
@@ -71,7 +71,7 @@ ansible-devops-workstation/
 
 ## Core Design Principles
 
-1. **Fast Default + Lazy On-Demand Heavy Stacks:** Heavy stacks (`amir_cli`, `k8s`, `iac`, `cloud`, `ops_db`, `xivo-client`, `xivo-server`, `incus`, `lima`, `kvm`, `vagrant`, `teams`) are tagged `never` in `local.yml`. Instead, `lazy_install` deploys lightweight shims in `~/.local/bin/` that display the exact packages and estimated download size and require explicit `[y/N]` confirmation before downloading and executing the requested command.
+1. **Fast Default + Lazy On-Demand Heavy Stacks:** Heavy or optional stacks (`amir_cli`, `k8s`, `iac`, `cloud`, `ops_db`, `devtools`, `xivo-client`, `xivo-server`, `incus`, `lima`, `kvm`, `vagrant`, `teams`) are tagged `never` in `local.yml`. Instead, `lazy_install` deploys lightweight shims in `~/.local/bin/` that display the exact packages and estimated download size and require explicit `[y/N]` confirmation before downloading and executing the requested command.
 2. **Interactive Tag Autocomplete:** `roles/zsh/files/_workstation` provides comma-separated Zsh Tab completion (`--tags`, `--skip-tags`) with descriptions for both `./bootstrap.sh` and `workstation`, plus dynamic discovery of any new tags added to `local.yml`.
 3. **Centralized Configuration (`group_vars/all.yml`):** Tool lists, lazy stack registries, Python version pinning (`3.12`), terminal font family/size/theme, XiVO parameters, VM defaults, and Git/SSH defaults live in `group_vars/all.yml`.
 4. **Zero-Friction Prompt & Terminal Defaults:** Powerlevel10k ships with a pre-configured `~/.p10k.zsh`, instant prompt, and `POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true` so the wizard never interrupts fresh sessions while still allowing manual `p10k configure` anytime.

@@ -76,6 +76,8 @@ devops_k8s_mise_tools:
   - kustomize
   - kubectx
   - kubens
+  - aqua:kubernetes-sigs/kind
+  - aqua:argoproj/argo-cd
 
 devops_iac_mise_tools:
   - terraform
@@ -85,6 +87,28 @@ devops_iac_mise_tools:
   - trivy
   - sops
   - age
+  - aqua:terraform-docs/terraform-docs
+  - aqua:anchore/syft
+  - aqua:sigstore/cosign
+
+devops_iac_uv_tools:
+  - ansible-lint
+  - checkov
+
+devops_devtools_mise_tools:
+  - aqua:koalaman/shellcheck
+  - aqua:mvdan/sh
+  - aqua:casey/just
+  - aqua:tealdeer-rs/tealdeer
+  - aqua:wagoodman/dive
+  - aqua:hadolint/hadolint
+  - aqua:sachaos/viddy
+  - aqua:sharkdp/hyperfine
+  - aqua:grafana/k6
+  - aqua:nektos/act
+
+devops_devtools_uv_tools:
+  - yamllint
 
 devops_cloud_mise_tools:
   - awscli
@@ -132,9 +156,9 @@ lazy_install_stacks:
     commands:
       - amir
   - tag: k8s
-    est_size: "~220 MB"
+    est_size: "~320 MB"
     needs_sudo: false
-    packages: "kubectl, k9s, helm, stern, kustomize, kubectx, kubens"
+    packages: "kubectl, k9s, helm, stern, kustomize, kubectx, kubens, kind, argocd"
     commands:
       - kubectl
       - k9s
@@ -143,10 +167,12 @@ lazy_install_stacks:
       - kustomize
       - kubectx
       - kubens
+      - kind
+      - argocd
   - tag: iac
-    est_size: "~400 MB"
+    est_size: "~550 MB"
     needs_sudo: false
-    packages: "terraform, opentofu, terragrunt, tflint, trivy, sops, age, ansible-lint"
+    packages: "terraform, opentofu, terragrunt, tflint, trivy, sops, age, ansible-lint, checkov, terraform-docs, syft, cosign"
     commands:
       - terraform
       - tofu
@@ -155,6 +181,27 @@ lazy_install_stacks:
       - trivy
       - sops
       - age
+      - checkov
+      - terraform-docs
+      - syft
+      - cosign
+  - tag: devtools
+    est_size: "~250 MB"
+    needs_sudo: true
+    packages: "tree, shellcheck, shfmt, just, tealdeer (tldr), yamllint, dive, hadolint, viddy, hyperfine, k6, act"
+    commands:
+      - tree
+      - shellcheck
+      - shfmt
+      - just
+      - tldr
+      - yamllint
+      - dive
+      - hadolint
+      - viddy
+      - hyperfine
+      - k6
+      - act
   - tag: cloud
     est_size: "~220 MB"
     needs_sudo: false

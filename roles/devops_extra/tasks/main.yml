@@ -1,12 +1,12 @@
 ---
-- name: Kubernetes tooling (kubectl, k9s, helm, stern, kustomize, kubectx/kubens)
+- name: Kubernetes tooling (kubectl, k9s, helm, stern, kustomize, kubectx/kubens, kind, argocd)
   tags: [devops_extra, k8s]
   environment:
     PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
   block:
     - name: Remove lazy-install shims for Kubernetes tools
       ansible.builtin.shell: |
-        for cmd in kubectl k9s helm stern kustomize kubectx kubens; do
+        for cmd in kubectl k9s helm stern kustomize kubectx kubens kind argocd; do
           shim="{{ user_home }}/.local/bin/$cmd"
           if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
             rm -f "$shim"
@@ -41,14 +41,14 @@
         executable: /bin/bash
       changed_when: false
 
-- name: IaC & Security tooling (terraform, opentofu, terragrunt, tflint, trivy, sops, age, ansible-lint)
+- name: IaC & Security tooling (terraform, opentofu, terragrunt, tflint, trivy, sops, age, ansible-lint, checkov, terraform-docs, syft, cosign)
   tags: [devops_extra, iac]
   environment:
     PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
   block:
     - name: Remove lazy-install shims for IaC tools
       ansible.builtin.shell: |
-        for cmd in terraform tofu terragrunt tflint trivy sops age; do
+        for cmd in terraform tofu terragrunt tflint trivy sops age checkov terraform-docs syft cosign; do
           shim="{{ user_home }}/.local/bin/$cmd"
           if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
             rm -f "$shim"
@@ -63,11 +63,12 @@
         mise use -g {{ devops_iac_mise_tools | join(' ') }}
       changed_when: false
 
-    - name: Ensure ansible-lint is installed via uv
+    - name: Ensure Python IaC & security linters are installed via uv
       ansible.builtin.command: >
-        uv tool install --python {{ uv_python_version }} ansible-lint
+        uv tool install --python {{ uv_python_version }} {{ item }}
       args:
-        creates: "{{ user_home }}/.local/bin/ansible-lint"
+        creates: "{{ user_home }}/.local/bin/{{ item }}"
+      loop: "{{ devops_iac_uv_tools }}"
 
 - name: Cloud & Object Storage CLIs (awscli, mc)
   tags: [devops_extra, cloud]
@@ -119,3 +120,60 @@
       args:
         creates: "{{ user_home }}/.local/bin/{{ item }}"
       loop: "{{ devops_db_uv_tools }}"
+
+- name: DevOps learner & lint/CI devtools (tree, shellcheck, shfmt, just, tealdeer, yamllint, dive, hadolint, viddy, hyperfine, k6, act)
+  tags: [devops_extra, devtools]
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  block:
+    - name: Remove lazy-install shims for devtools
+      ansible.builtin.shell: |
+        for cmd in tree shellcheck shfmt just tldr yamllint dive hadolint viddy hyperfine k6 act; do
+          shim="{{ user_home }}/.local/bin/$cmd"
+          if [ -f "$shim" ] && grep -q "ANSIBLE-WORKSTATION-LAZY-SHIM" "$shim" 2>/dev/null; then
+            rm -f "$shim"
+          fi
+        done
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Install tree via APT (Debian/Ubuntu)
+      become: true
+      when: ansible_facts['os_family'] == "Debian"
+      ansible.builtin.apt:
+        name: tree
+        state: present
+        update_cache: true
+
+    - name: Install tree via DNF (RHEL/AlmaLinux/Fedora)
+      become: true
+      when: ansible_facts['os_family'] == "RedHat"
+      ansible.builtin.dnf:
+        name: tree
+        state: present
+
+    - name: Install tree via Pacman (Arch Linux)
+      become: true
+      when: ansible_facts['os_family'] == "Archlinux"
+      community.general.pacman:
+        name: tree
+        state: present
+
+    - name: Install tree via Homebrew (macOS)
+      when: ansible_facts['os_family'] == "Darwin"
+      community.general.homebrew:
+        name: tree
+        state: present
+
+    - name: Install devtools CLI binaries via mise
+      ansible.builtin.command: >
+        mise use -g {{ devops_devtools_mise_tools | join(' ') }}
+      changed_when: false
+
+    - name: Install Python devtools (yamllint) via uv
+      ansible.builtin.command: >
+        uv tool install --python {{ uv_python_version }} {{ item }}
+      args:
+        creates: "{{ user_home }}/.local/bin/{{ item }}"
+      loop: "{{ devops_devtools_uv_tools }}"

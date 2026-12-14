@@ -115,6 +115,9 @@
       command -v eza    >/dev/null 2>&1 && alias ls='eza --icons=auto' && alias ll='eza -la --icons=auto --git'
       command -v bat    >/dev/null 2>&1 && alias cat='bat --paging=never'
       (( $+functions[compdef] )) && compdef _workstation ./bootstrap.sh bootstrap.sh workstation 2>/dev/null || true
+      # fzf-tab does not support zsh prompt color escapes (%F{...}/%f) in descriptions/messages
+      zstyle ':completion:*:descriptions' format '[%d]'
+      zstyle ':completion:*:messages' format ' -- %d --'
 
       # Smart clipboard: macOS, Wayland, X11, and SSH/Headless (OSC 52)
       clip() {

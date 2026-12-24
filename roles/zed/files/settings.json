@@ -18,6 +18,19 @@
           "command": "clippy"
         }
       }
+    },
+    "gopls": {
+      "initialization_options": {
+        "staticcheck": true,
+        "hints": {
+          "assignVariableTypes": true,
+          "compositeLiteralFields": true,
+          "constantValues": true,
+          "functionTypeParameters": true,
+          "parameterNames": true,
+          "rangeVariableTypes": true
+        }
+      }
     }
   },
   "auto_install_extensions": {

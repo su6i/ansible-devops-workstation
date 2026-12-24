@@ -1,0 +1,7 @@
+---
+go_version: latest
+go_tools:
+  - name: gopls
+    pkg: golang.org/x/tools/gopls@latest
+  - name: staticcheck
+    pkg: honnef.co/go/tools/cmd/staticcheck@latest

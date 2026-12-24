@@ -98,12 +98,12 @@
     line: 'fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)'
     insertbefore: '^source \$ZSH/oh-my-zsh\.sh'
 
-- name: Add ~/.local/bin, ~/.cargo/bin, mise, zoxide, direnv, atuin, aliases & smart clip to .zshrc
+- name: Add ~/.local/bin, ~/.cargo/bin, ~/go/bin, mise, zoxide, direnv, atuin, aliases & smart clip to .zshrc
   ansible.builtin.blockinfile:
     path: "{{ user_home }}/.zshrc"
     marker: "# {mark} ANSIBLE MANAGED BLOCK"
     block: |
-      export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+      export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/go/bin:$PATH"
       export EDITOR="${EDITOR:-nvim}"
       export VISUAL="${VISUAL:-nvim}"
       # Do not auto-launch Powerlevel10k wizard; run `p10k configure` manually anytime

@@ -34,6 +34,9 @@ ansible-devops-workstation/
     │   ├── templates/ssh_devops_defaults.conf.j2  # SSH ControlMaster/ControlPersist defaults
     │   └── tasks/main.yml      # Non-destructive Git defaults (delta, rebase, rerere), ~/.ssh/config.d, pre-commit
     ├── ops_debug/tasks/main.yml # Network & system diagnostics (mtr, dig, nmap, tcpdump, socat, duf, dust, xh, doggo)
+    ├── rust/                   # Idempotent Rust toolchain via rustup (rustfmt, clippy, rust-analyzer, wasm32)
+    ├── go/                     # Idempotent Go toolchain via mise with gopls LSP & staticcheck
+    ├── zed/                    # Cross-platform Zed editor with Vim mode, rust-analyzer, gopls & DevOps extensions
     ├── lazy_install/
     │   ├── files/
     │   │   ├── workstation     # Global CLI wrapper to run bootstrap.sh from any directory
@@ -49,7 +52,7 @@ ansible-devops-workstation/
     ├── fonts/tasks/main.yml    # Lean Nerd Fonts + Vazir Code + Vazirmatn + fontconfig + terminal font config
     ├── gui/
     │   ├── handlers/main.yml   # Handlers (e.g., Restart sushi)
-    │   ├── tasks/main.yml      # WezTerm (APT/COPR+RHEL chroot/Pacman/Brew), Open in WezTerm, Markdown preview, VS Code
+    │   ├── tasks/main.yml      # WezTerm Nightly (Brew/APT/COPR/Pacman), BiDi migration, Open in WezTerm, Markdown preview, VS Code
     │   ├── templates/
     │   │   └── wezterm.lua.j2  # Parameterized WezTerm config synced with group_vars/all.yml
     │   └── files/              # brightness.sh, md-preview, macOS Quick Action, Linux Nautilus/Dolphin integrations

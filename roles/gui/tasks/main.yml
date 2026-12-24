@@ -1,10 +1,15 @@
 ---
-- name: Install WezTerm & QLMarkdown on macOS
+- name: Install WezTerm Nightly & QLMarkdown on macOS
   when: ansible_facts['os_family'] == "Darwin"
   block:
-    - name: Install WezTerm & QLMarkdown via Homebrew Cask
+    - name: Remove legacy stable WezTerm cask before switching to nightly
       community.general.homebrew_cask:
-        name: [wezterm, qlmarkdown]
+        name: wezterm
+        state: absent
+
+    - name: Install WezTerm Nightly & QLMarkdown via Homebrew Cask
+      community.general.homebrew_cask:
+        name: [wezterm@nightly, qlmarkdown]
         state: present
 
     - name: Ensure Finder Quick Action directory for Open in WezTerm exists
@@ -119,6 +124,30 @@
         dest: "{{ user_home }}/.config/wezterm/wezterm.lua"
         mode: "0644"
         force: false
+
+    - name: Check if WezTerm config already defines initial_rows for BiDi resize fix
+      ansible.builtin.command:
+        cmd: "grep -q 'initial_rows' {{ user_home }}/.config/wezterm/wezterm.lua"
+      register: gui_wezterm_has_initial_rows
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Add initial_rows and initial_cols to existing WezTerm config (WezTerm BiDi resize fix)
+      when: gui_wezterm_has_initial_rows.rc != 0
+      ansible.builtin.lineinfile:
+        path: "{{ user_home }}/.config/wezterm/wezterm.lua"
+        insertbefore: '^config\.bidi_enabled\s*='
+        line: "{{ item }}"
+      loop:
+        - "config.initial_rows = 60"
+        - "config.initial_cols = 180"
+
+    - name: Upgrade legacy LeftToRight BiDi direction to AutoLeftToRight in existing WezTerm config
+      ansible.builtin.replace:
+        path: "{{ user_home }}/.config/wezterm/wezterm.lua"
+        regexp: "^config\\.bidi_direction\\s*=\\s*'LeftToRight'$"
+        replace: "config.bidi_direction = 'AutoLeftToRight'"
 
 - name: Install Linux GUI tools (Markdown Preview & Brightness)
   when: ansible_facts['system'] == "Linux"

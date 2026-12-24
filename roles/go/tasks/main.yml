@@ -1,0 +1,29 @@
+---
+- name: Install Go toolchain and essential dev tools via mise
+  environment:
+    PATH: "{{ user_home }}/.local/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  block:
+    - name: Check if Go is already installed via mise
+      ansible.builtin.command:
+        cmd: mise which go
+      register: go_mise_bin
+      changed_when: false
+      failed_when: false
+
+    - name: Install Go toolchain via mise
+      ansible.builtin.command:
+        cmd: "mise use -g go@{{ go_version }}"
+      when: go_mise_bin.rc != 0
+      changed_when: true
+
+    - name: Resolve Go binary path from mise
+      ansible.builtin.command:
+        cmd: mise which go
+      register: go_bin_path
+      changed_when: false
+
+    - name: Ensure essential Go dev tools are installed (gopls, staticcheck)
+      ansible.builtin.command:
+        cmd: "{{ go_bin_path.stdout | trim }} install {{ item.pkg }}"
+        creates: "{{ user_home }}/go/bin/{{ item.name }}"
+      loop: "{{ go_tools }}"
